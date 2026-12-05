@@ -1,111 +1,96 @@
 # FinalLink
 
-All-in-one downloader, Flutter untuk Android & iOS.
+[![Build](https://github.com/bangmujer/finallink/actions/workflows/build.yml/badge.svg)](https://github.com/bangmujer/finallink/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/bangmujer/finallink)](https://github.com/bangmujer/finallink/releases/latest)
+[![Flutter](https://img.shields.io/badge/Flutter-3.47.7-02569B?logo=flutter)](https://flutter.dev)
 
-Tempel link apa saja — FinalLink mengikuti semua lompatan short link
-sampai ke link final, lalu mengambil medianya:
+Paste any link — FinalLink follows every short-link hop to the final URL, then grabs the media. One Flutter codebase, five platforms, each with its own native look: Android, iOS, macOS, Windows, and Linux.
 
-- **Terabox** — daftar file share + link unduhan langsung
-  (butuh cookie login `ndus`, diisi sekali di Pengaturan)
-- **MEGA** — link file publik, nama asli didekripsi, file didekripsi
-  otomatis setelah diunduh (AES-128-CTR)
-- **YouTube** — video (muxed, video+audio) + audio saja
-- **Facebook, Instagram, Threads, X, TikTok** — via Cobalt API
-- **Dropbox** — share link jadi link langsung (dl=1)
-- **Google Drive** — export-download, token konfirmasi file besar diurus
-- **MediaFire, PixelDrain, GoFile** — link unduhan langsung
-- **Short link** (bit.ly, tinyurl, s.id, ouo.io, linkvertise, dll) —
-  semua di-resolve ke link final, rantai lompatannya ditampilkan
-- **File langsung** — mp4, mp3, pdf, zip, apk, dll diunduh dengan progres
+**Supported sources:** Terabox · MEGA · YouTube · Facebook, Instagram, Threads, X, TikTok (via Cobalt) · Dropbox · Google Drive · MediaFire · PixelDrain · GoFile · any short link · any direct file link.
 
-## Kecepatan (ala MDM)
+## Install
 
-Unduhan pakai mesin multi-koneksi: probe 1-byte Range dulu untuk tahu
-ukuran + dukungan Range, lalu file dipecah jadi segmen (8/16/32/48/60
-koneksi, bisa dipilih di Pengaturan, bawaan 32) dan semua segmen diunduh
-bareng, masing-masing tulis di offset-nya. Segmen yang kosong diulang
-sekali. Kalau server tidak mendukung Range, otomatis balik 1 koneksi.
+Every green push to `main` publishes the same files to the versioned release and to the rolling `latest` release.
 
-Di Android, unduhan jalan di **foreground service** (notifikasi progres +
-kecepatan), jadi tetap jalan walau app pindah ke background.
+| Platform | File | Size | How to install |
+|---|---|---|---|
+| Android | [FinalLink.apk](https://github.com/bangmujer/finallink/releases/download/v1.2.0/FinalLink.apk) | ~54.5 MB | Download, allow install from unknown sources, install |
+| iOS | [FinalLink.ipa](https://github.com/bangmujer/finallink/releases/download/v1.2.0/FinalLink.ipa) | ~7.9 MB | Unsigned — install with a sideloading tool of your choice (AltStore, Sideloadly, TrollStore, …) |
+| macOS | [FinalLink-macos.dmg](https://github.com/bangmujer/finallink/releases/download/v1.2.0/FinalLink-macos.dmg) | ~22 MB | Universal (Apple Silicon + Intel). Open the DMG, drag the app to Applications |
+| Windows | [FinalLink-Windows-Setup.exe](https://github.com/bangmujer/finallink/releases/download/v1.2.0/FinalLink-Windows-Setup.exe) | ~10.7 MB | Single installer (Inno Setup). Run it and follow the wizard |
+| Linux | [FinalLink-linux.deb](https://github.com/bangmujer/finallink/releases/download/v1.2.0/FinalLink-linux.deb) | ~8.2 MB | Debian/Ubuntu: `sudo dpkg -i FinalLink-linux.deb` |
 
-## Build lokal (Android)
+The rolling build is always at [github.com/bangmujer/finallink/releases/latest](https://github.com/bangmujer/finallink/releases/latest). Versioned releases (for example `v1.2.0`) keep the same files per version — see [CHANGELOG.md](CHANGELOG.md).
+
+## What it does
+
+- **Resolves first, downloads second.** Short links are followed hop by hop (up to 12 hops, chain shown) until the final URL, then the matching service handler takes over. Direct file links (mp4, mp3, pdf, zip, apk, …) download with progress.
+- **Terabox** — share file list + direct download links. Needs your own login cookie (`ndus`), entered once in Settings.
+- **MEGA** — public file links; the real filename is decrypted and the file itself is decrypted (AES-128-CTR) after download.
+- **YouTube** — video+audio (muxed, best quality first) or audio-only.
+- **Social** — Facebook, Instagram, Threads, X, TikTok via the [Cobalt API](https://cobalt.tools). The Cobalt instance is configurable in Settings (default `api.cobalt.tools`).
+- **Cloud drives** — Dropbox share links become direct links; Google Drive handles large-file confirm tokens; MediaFire, PixelDrain, and GoFile resolve to direct links.
+- **Fast downloads** — a 1-byte Range probe, then the file is split into segments downloaded in parallel (8/16/32/48/60 connections, default 32, changeable in Settings). Falls back to a single connection when the server does not support Range. MEGA always downloads on one connection: the cipher state depends on the byte offset.
+- **Keeps going in the background** — on Android and iOS downloads run in a foreground service with a progress notification. On desktop they run in the app.
+- **History** — every finished download is recorded in local JSON history with title, size, and date.
+
+Full detail: [FEATURES.md](FEATURES.md).
+
+## One app, five faces
+
+The resolving, downloading, history, and settings logic is shared. Only the shell and widgets change per platform — see `lib/src/ui/` (`platform_style.dart` + `adaptive.dart`).
+
+| Platform | Style | Shell |
+|---|---|---|
+| Android | Material 3 | AppBar + bottom tabs |
+| iOS | Cupertino | Tab bar + navigation bar |
+| macOS | Mac style | Window + left sidebar |
+| Windows | Fluent | NavigationView + left pane |
+| Linux | GTK-adaptive | Ubuntu-orange / Adwaita-grey theme + navigation rail |
+
+## Build from source
+
+Requires Flutter 3.47.7 (stable) — the same version CI uses.
 
 ```sh
-source ~/development/flutter-env.sh
+git clone https://github.com/bangmujer/finallink.git
+cd finallink
 flutter pub get
-flutter build apk --release
+flutter build apk --release                 # Android
+flutter build ipa --release --no-codesign   # iOS (unsigned)
+flutter build macos --release               # macOS
+flutter build windows --release             # Windows
+flutter build linux --release               # Linux
 ```
 
-APK ada di `build/app/outputs/flutter-apk/app-release.apk`.
+Full instructions, prerequisites per platform, and how CI builds and releases: [BUILDING.md](BUILDING.md).
 
-## Build via GitHub Actions
+## Limitations
 
-Sekali push ke `main`, workflow `FinalLink APK+IPA v1.0.0` jalan:
+- Terabox needs your own `ndus` login cookie; anonymous access is blocked by Terabox.
+- The iOS build is unsigned and must be sideloaded.
+- Some shorteners use JavaScript challenges or CAPTCHAs that plain HTTP hops cannot pass.
+- What each service allows depends on that service and on the Cobalt instance you use.
 
-- job `build-apk` (ubuntu) → `app-release.apk`
-- job `build-ipa` (macOS, unsigned) → `FinalLink.ipa`
+Full list: [LIMITATIONS.md](LIMITATIONS.md).
 
-Keduanya diunggah sebagai artifact, lalu dipublish ke release `latest`.
+## Privacy & security
 
-## Desktop (macOS / Windows / Linux)
+- No account, no analytics, no tracking. Download history and settings (including the Terabox cookie and the Cobalt instance) are stored on the device only.
+- Your Terabox cookie is sent to Terabox only. URLs you paste are sent to the Cobalt instance you configured when resolving social links.
 
-Satu codebase yang sama jalan juga di desktop — folder `macos/`,
-`windows/`, `linux/` sudah ada di repo. Yang beda cuma satu:
-foreground service (notifikasi unduhan) hanya ada di Android/iOS;
-di desktop unduhan jalan biasa tanpa service, semua fitur lain sama
-(Terabox, MEGA, YouTube, sosial, cloud, short link, multi-koneksi).
+Full detail: [PRIVACY.md](PRIVACY.md).
 
-Build desktop dibuat otomatis oleh GitHub Actions di setiap push ke
-`main`, dan diunggah ke release `latest` bareng APK + IPA:
+## Documentation
 
-- macOS: `FinalLink-macos.dmg` — **Universal** (jalan di Apple Silicon
-  maupun Intel; CI me-build keduanya lalu digabung dengan `lipo`).
-  Buka DMG, tarik app-nya ke Applications.
-- Windows: `FinalLink-Windows-Setup.exe` — installer tunggal (Inno Setup).
-  Jalankan, ikuti wizard, selesai — tidak perlu urus DLL.
-- Linux: `FinalLink-linux.deb` — installer Debian/Ubuntu. Klik dua kali
-  di Files, atau `sudo dpkg -i FinalLink-linux.deb`. Setelah terpasang,
-  FinalLink muncul di menu aplikasi.
+- [FEATURES.md](FEATURES.md) — every supported source and option, in detail
+- [BUILDING.md](BUILDING.md) — build from source and CI
+- [CHANGELOG.md](CHANGELOG.md) — version history
+- [LIMITATIONS.md](LIMITATIONS.md) — honest limits
+- [PRIVACY.md](PRIVACY.md) — privacy and security
 
-## Tampilan per platform
+## License & credits
 
-Tiap platform tampil beda, sesuai bahasa desainnya sendiri — bukan satu
-tampilan iOS dipakai di mana-mana:
+FinalLink does not ship a license file yet. Until the author adds one, the code is the author's copyrighted work and no reuse permission is granted.
 
-| Platform | Gaya | Cangkang |
-|---|---|---|
-| Android | Material 3 | AppBar + tab bawah |
-| iOS | Cupertino | Tab bar + navigation bar ala iPhone |
-| macOS | Gaya Mac | Jendela + sidebar kiri |
-| Windows | Fluent | NavigationView + panel kiri |
-| Linux | GTK/adaptif | Tema Ubuntu/Adwaita + rail navigasi kiri |
-
-Logika (resolve, unduh, riwayat, pengaturan) tetap satu; yang berganti
-hanya cangkang + widget lewat lapisan adaptif di `lib/src/ui/`. Catatan
-jujur: paket `yaru`/`adwaita` tidak dipakai untuk Linux — keduanya
-berdiri di atas fork `material_ui` yang `ThemeData`-nya tidak cocok
-dengan `MaterialApp` Flutter, jadi Linux memakai tema manual (oranye
-Ubuntu + abu Adwaita).
-
-- `lib/main.dart` — UI (Unduh / Riwayat / Pengaturan). Logikanya satu;
-  tampilannya beda per platform (lihat bawah).
-- `lib/src/ui/` — tampilan per platform: `platform_style.dart`
-  (pilih gaya dari `Platform`) + `adaptive.dart` (widget `A*`:
-  `AdaptiveApp`, `AButton`, `ATextField`, `ACard`, `AListTile`,
-  `ASegmented`, `AChip`, `showAppMessage`).
-- `lib/src/core/` — mesin umum: `platform_detect.dart` (deteksi platform
-  + daftar shortener), `link_resolver.dart` (resolve short link + dispatch),
-  `download_engine.dart` (unduhan multi-koneksi + riwayat)
-- `lib/src/platforms/youtube/` — YouTube
-- `lib/src/platforms/terabox/` — Terabox
-- `lib/src/platforms/mega/` — MEGA
-- `lib/src/platforms/social/` — Facebook / IG / Threads / X / TikTok
-- `lib/src/platforms/cloud/` — Dropbox / Drive / MediaFire / PixelDrain /
-  GoFile
-
-Mau perbaiki satu layanan, sentuh foldernya saja. Semua platform
-mengembalikan `Candidate` yang sama (judul, kualitas, ekstensi,
-URL langsung, ukuran), jadi mesin unduh tidak peduli asalnya dari mana.
-
-Repo: github.com/bangmujer/finallink
+Built with [Flutter](https://flutter.dev), [youtube_explode_dart](https://pub.dev/packages/youtube_explode_dart), [Dio](https://pub.dev/packages/dio), [pointycastle](https://pub.dev/packages/pointycastle), [macos_ui](https://pub.dev/packages/macos_ui), [fluent_ui](https://pub.dev/packages/fluent_ui), and the [Cobalt API](https://cobalt.tools). Social downloads are resolved through Cobalt; FinalLink is not affiliated with Cobalt, Terabox, MEGA, Google, Meta, ByteDance, or X.
