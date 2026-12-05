@@ -43,7 +43,7 @@ jobs:
       - run: flutter build ipa --release --no-codesign
       - run: |
           mkdir -p Payload
-          cp -r build/ios/iphoneos/Runner.app Payload/
+          cp -r build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app Payload/
           zip -r FinalLink.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
@@ -98,9 +98,9 @@ jobs:
           name: finallink-macos-intel
           path: mac-intel
       - run: |
-          cp -R mac-arm64/FinalLink.app FinalLink.app
+          cp -R mac-arm64 FinalLink.app
           for bin in Contents/MacOS/FinalLink Contents/Frameworks/App.framework/App Contents/Frameworks/Flutter.framework/Flutter; do
-            lipo -create -output "FinalLink.app/$bin" "mac-arm64/FinalLink.app/$bin" "mac-intel/FinalLink.app/$bin"
+            lipo -create -output "FinalLink.app/$bin" "mac-arm64/$bin" "mac-intel/$bin"
             lipo -info "FinalLink.app/$bin"
           done
           hdiutil create -volname FinalLink -srcfolder FinalLink.app -ov -format UDZO FinalLink-macos.dmg
