@@ -107,16 +107,17 @@ jobs:
           echo "=== isi mac-arm64 ==="; find mac-arm64 -maxdepth 2 | head -20
           echo "=== isi mac-intel ==="; find mac-intel -maxdepth 2 | head -20
       - run: |
-          # cari lokasi FinalLink.app hasil unzip (letaknya bisa bersarang, mis. di bawah Release/)
-          ARM_APP=$(find mac-arm64 -maxdepth 3 -name "FinalLink.app" -type d | head -1)
-          INTEL_APP=$(find mac-intel -maxdepth 3 -name "FinalLink.app" -type d | head -1)
+          # nama asli di disk huruf kecil semua: finallink.app, binari finallink,
+          # framework mesin FlutterMacOS.framework/FlutterMacOS — cari tanpa peduli kapital
+          ARM_APP=$(find mac-arm64 -maxdepth 3 -iname "finallink.app" -type d | head -1)
+          INTEL_APP=$(find mac-intel -maxdepth 3 -iname "finallink.app" -type d | head -1)
           echo "arm app: $ARM_APP"
           echo "intel app: $INTEL_APP"
-          if [ -z "$ARM_APP" ] || [ -z "$INTEL_APP" ]; then echo "FinalLink.app tidak ketemu setelah unzip"; find mac-arm64 mac-intel | head -60; exit 1; fi
+          if [ -z "$ARM_APP" ] || [ -z "$INTEL_APP" ]; then echo "finallink.app tidak ketemu setelah unzip"; find mac-arm64 mac-intel | head -60; exit 1; fi
           # flutter build macos --release sudah menghasilkan biner universal (arm64+x86_64)
           # jadi lipo hanya dipakai bila kedua artefak masih single-arch yang berbeda
           cp -R "$ARM_APP" FinalLink.app
-          for bin in Contents/MacOS/FinalLink Contents/Frameworks/App.framework/App Contents/Frameworks/Flutter.framework/Flutter; do
+          for bin in Contents/MacOS/finallink Contents/Frameworks/App.framework/App Contents/Frameworks/FlutterMacOS.framework/FlutterMacOS; do
             a=$(lipo -info "$ARM_APP/$bin")
             b=$(lipo -info "$INTEL_APP/$bin")
             echo "arm64-job $bin: $a"
