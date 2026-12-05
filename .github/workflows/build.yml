@@ -98,9 +98,22 @@ jobs:
           name: finallink-macos-intel
           path: mac-intel
       - run: |
+          # flutter build macos --release sudah menghasilkan biner universal (arm64+x86_64)
+          # jadi lipo hanya dipakai bila kedua artefak masih single-arch yang berbeda
           cp -R mac-arm64 FinalLink.app
           for bin in Contents/MacOS/FinalLink Contents/Frameworks/App.framework/App Contents/Frameworks/Flutter.framework/Flutter; do
-            lipo -create -output "FinalLink.app/$bin" "mac-arm64/$bin" "mac-intel/$bin"
+            a=$(lipo -info "mac-arm64/$bin")
+            b=$(lipo -info "mac-intel/$bin")
+            echo "arm64-job $bin: $a"
+            echo "intel-job $bin: $b"
+            if echo "$a" | grep -q arm64 && echo "$a" | grep -q x86_64; then
+              echo "$bin already universal, keeping arm64-job copy"
+            elif echo "$b" | grep -q arm64 && echo "$b" | grep -q x86_64; then
+              cp "mac-intel/$bin" "FinalLink.app/$bin"
+              echo "$bin universal in intel-job copy, using it"
+            else
+              lipo -create -output "FinalLink.app/$bin" "mac-arm64/$bin" "mac-intel/$bin"
+            fi
             lipo -info "FinalLink.app/$bin"
           done
           hdiutil create -volname FinalLink -srcfolder FinalLink.app -ov -format UDZO FinalLink-macos.dmg
