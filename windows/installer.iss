@@ -3,7 +3,7 @@
 ; Hasil: windows/installer-out/FinalLink-Windows-Setup.exe
 
 #define MyAppName "FinalLink"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.2.0"
 #define MyAppPublisher "Bang Mujer"
 #define MyAppExeName "FinalLink.exe"
 
@@ -26,7 +26,6 @@ ArchitecturesInstallIn64BitMode=x64compatible
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
-Name: "indonesian"; MessagesFile: "compiler:Languages\Indonesian.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
