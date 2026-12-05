@@ -48,17 +48,32 @@ Sekali push ke `main`, workflow `FinalLink APK+IPA v1.0.0` jalan:
 
 Keduanya diunggah sebagai artifact, lalu dipublish ke release `latest`.
 
-## Struktur
+## Desktop (macOS / Windows / Linux)
 
-- `lib/src/platform_detect.dart` — deteksi platform dari link
-- `lib/src/link_resolver.dart` — resolve short link + dispatch per platform
-- `lib/src/terabox_client.dart` — alur WAP → shorturlinfo → dlink
-- `lib/src/mega_client.dart` — API file + dekripsi atribut & file
-- `lib/src/youtube_client.dart` — stream video/audio
-- `lib/src/cobalt_client.dart` — Facebook / IG / Threads / X / TikTok
-- `lib/src/cloud_clients.dart` — Dropbox / Drive / MediaFire /
-  PixelDrain / GoFile
-- `lib/src/download_engine.dart` — unduhan multi-koneksi + riwayat
+Satu codebase yang sama jalan juga di desktop — folder `macos/`,
+`windows/`, `linux/` sudah ada di repo. Yang beda cuma satu:
+foreground service (notifikasi unduhan) hanya ada di Android/iOS;
+di desktop unduhan jalan biasa tanpa service, semua fitur lain sama
+(Terabox, MEGA, YouTube, sosial, cloud, short link, multi-koneksi).
+
+Build desktop dibuat otomatis oleh GitHub Actions di setiap push ke
+`main`, dan diunggah ke release `latest` bareng APK + IPA:
+`FinalLink-macos.zip`, `FinalLink-windows.zip`, `FinalLink-linux.tar.gz`.
+Linux butuh `libgtk-3-dev` dkk. (sudah diinstal otomatis di workflow).
+
 - `lib/main.dart` — UI (Unduh / Riwayat / Pengaturan)
+- `lib/src/core/` — mesin umum: `platform_detect.dart` (deteksi platform
+  + daftar shortener), `link_resolver.dart` (resolve short link + dispatch),
+  `download_engine.dart` (unduhan multi-koneksi + riwayat)
+- `lib/src/platforms/youtube/` — YouTube
+- `lib/src/platforms/terabox/` — Terabox
+- `lib/src/platforms/mega/` — MEGA
+- `lib/src/platforms/social/` — Facebook / IG / Threads / X / TikTok
+- `lib/src/platforms/cloud/` — Dropbox / Drive / MediaFire / PixelDrain /
+  GoFile
+
+Mau perbaiki satu layanan, sentuh foldernya saja. Semua platform
+mengembalikan `Candidate` yang sama (judul, kualitas, ekstensi,
+URL langsung, ukuran), jadi mesin unduh tidak peduli asalnya dari mana.
 
 Repo: github.com/bangmujer/finallink
