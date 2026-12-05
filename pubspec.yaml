@@ -1,0 +1,29 @@
+name: finallink
+description: "FinalLink — all-in-one downloader: Terabox, MEGA, YouTube, Facebook, Instagram, Threads, X, TikTok + short-link resolver to final link."
+publish_to: 'none'
+
+version: 1.1.0+2
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  dio: ^5.8.0
+  youtube_explode_dart: ^2.5.2
+  path_provider: ^2.1.5
+  share_plus: ^10.1.4
+  shared_preferences: ^2.3.3
+  crypto: ^3.0.6
+  pointycastle: ^4.0.0
+  flutter_foreground_task: ^11.0.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
