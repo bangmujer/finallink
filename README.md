@@ -91,6 +91,6 @@ Full detail: [PRIVACY.md](PRIVACY.md).
 
 ## License & credits
 
-FinalLink does not ship a license file yet. Until the author adds one, the code is the author's copyrighted work and no reuse permission is granted.
+FinalLink is licensed under the Apache License 2.0 — see [LICENSE](LICENSE).
 
 Built with [Flutter](https://flutter.dev), [youtube_explode_dart](https://pub.dev/packages/youtube_explode_dart), [Dio](https://pub.dev/packages/dio), [pointycastle](https://pub.dev/packages/pointycastle), [macos_ui](https://pub.dev/packages/macos_ui), [fluent_ui](https://pub.dev/packages/fluent_ui), and the [Cobalt API](https://cobalt.tools). Social downloads are resolved through Cobalt; FinalLink is not affiliated with Cobalt, Terabox, MEGA, Google, Meta, ByteDance, or X.
