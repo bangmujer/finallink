@@ -7,9 +7,9 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'src/download_engine.dart';
-import 'src/link_resolver.dart';
-import 'src/platform_detect.dart';
+import 'src/core/download_engine.dart';
+import 'src/core/link_resolver.dart';
+import 'src/core/platform_detect.dart';
 
 /// Foreground-service callback (top-level, required by the plugin).
 /// The handler is intentionally idle: the download itself runs in the
@@ -35,7 +35,11 @@ class _DownloadTaskHandler extends TaskHandler {
 }
 
 void main() {
-  FlutterForegroundTask.initCommunicationPort();
+  // Foreground service hanya ada di Android/iOS — di desktop (macOS /
+  // Windows / Linux) unduhan jalan biasa tanpa service.
+  if (Platform.isAndroid || Platform.isIOS) {
+    FlutterForegroundTask.initCommunicationPort();
+  }
   runApp(const FinalLinkApp());
 }
 
@@ -95,6 +99,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _initForegroundService() {
+    if (!Platform.isAndroid && !Platform.isIOS) return;
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
         channelId: 'finallink_download',
