@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=FinalLink
+Comment=All-in-one downloader: Terabox, MEGA, YouTube, Facebook, Instagram, TikTok, Dropbox, Google Drive dan lainnya
+Exec=finallink
+Icon=finallink
+Terminal=false
+Type=Application
+Categories=Network;FileTransfer;Utility;
+Keywords=download;downloader;terabox;mega;youtube;
+StartupWMClass=finallink
