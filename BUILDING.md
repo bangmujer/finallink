@@ -58,7 +58,7 @@ Jobs (8):
 
 The **macOS Universal DMG** merges the arm64 and Intel builds: `flutter build macos --release` already produces a universal binary, so the merge step checks each binary with `lipo -info` first and only runs `lipo -create` when the two inputs are still single-architecture and different. The three merged binaries are the main executable, `App.framework/App`, and `FlutterMacOS.framework/FlutterMacOS`. The bundle is packed into the DMG with `hdiutil`.
 
-The **publish** job reads the version from `pubspec.yaml` and creates two releases with the same five files and generated release notes: a versioned tag (`v1.2.0`) and the rolling `latest` tag.
+The **publish** job reads the version from `pubspec.yaml` and creates two releases with the same five files: a versioned tag (`v1.2.0`) and the rolling `latest` tag. A version containing a hyphen (e.g. `1.3.0-beta.1`) is published as a pre-release automatically. After the upload, the **Format release notes** step rebuilds both release bodies from a standard template (`.github/scripts/make-release-body.sh`): summary, What's New / Improvements / Bug Fixes from the version's `CHANGELOG.md` section, Downloads (only assets actually attached), Compatibility, Installation Notes, and a Full Changelog compare link against the previous version tag. Pull-request notes, when there are any, are categorized by `.github/release.yml`. The step is idempotent — every run re-applies the same body, so re-runs converge instead of leaving stale text. The softprops-generated notes remain as a fallback if the format step ever fails.
 
 ## Project layout
 
