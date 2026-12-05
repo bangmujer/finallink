@@ -58,8 +58,15 @@ di desktop unduhan jalan biasa tanpa service, semua fitur lain sama
 
 Build desktop dibuat otomatis oleh GitHub Actions di setiap push ke
 `main`, dan diunggah ke release `latest` bareng APK + IPA:
-`FinalLink-macos.zip`, `FinalLink-windows.zip`, `FinalLink-linux.tar.gz`.
-Linux butuh `libgtk-3-dev` dkk. (sudah diinstal otomatis di workflow).
+
+- macOS: `FinalLink-macos.dmg` — **Universal** (jalan di Apple Silicon
+  maupun Intel; CI me-build keduanya lalu digabung dengan `lipo`).
+  Buka DMG, tarik app-nya ke Applications.
+- Windows: `FinalLink-Windows-Setup.exe` — installer tunggal (Inno Setup).
+  Jalankan, ikuti wizard, selesai — tidak perlu urus DLL.
+- Linux: `FinalLink-linux.deb` — installer Debian/Ubuntu. Klik dua kali
+  di Files, atau `sudo dpkg -i FinalLink-linux.deb`. Setelah terpasang,
+  FinalLink muncul di menu aplikasi.
 
 - `lib/main.dart` — UI (Unduh / Riwayat / Pengaturan)
 - `lib/src/core/` — mesin umum: `platform_detect.dart` (deteksi platform
