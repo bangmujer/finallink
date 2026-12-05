@@ -1,15 +1,20 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:fluent_ui/fluent_ui.dart' as fluent;
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:macos_ui/macos_ui.dart' as mac;
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'src/core/download_engine.dart';
 import 'src/core/link_resolver.dart';
 import 'src/core/platform_detect.dart';
+import 'src/ui/adaptive.dart';
+import 'src/ui/platform_style.dart';
 
 /// Foreground-service callback (top-level, required by the plugin).
 /// The handler is intentionally idle: the download itself runs in the
@@ -48,18 +53,9 @@ class FinalLinkApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'FinalLink',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark().copyWith(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.teal,
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-      ),
-      home: const HomePage(),
-    );
+    // Cangkang per platform (Material / Cupertino / Mac / Fluent / GTK)
+    // dipilih di AdaptiveApp; logika di HomePage tetap satu.
+    return const AdaptiveApp(home: HomePage());
   }
 }
 
@@ -80,6 +76,10 @@ class _HomePageState extends State<HomePage> {
   final Map<int, bool> _downloading = {};
   CancelToken? _cancelToken;
 
+  // CupertinoTabScaffold mengatur tab-nya sendiri; controller ini yang
+  // menyinkronkannya dengan _tab (mis. tombol "Isi cookie Terabox").
+  final _cupertinoTabs = CupertinoTabController();
+
   List<HistoryItem> _history = [];
   String _teraboxNdus = '';
   String _cobaltInstance = 'api.cobalt.tools';
@@ -93,9 +93,25 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    _cupertinoTabs.addListener(() {
+      if (_tab != _cupertinoTabs.index) {
+        setState(() => _tab = _cupertinoTabs.index);
+      }
+    });
     _initForegroundService();
     _loadPrefs();
     _reloadHistory();
+  }
+
+  @override
+  void dispose() {
+    _cupertinoTabs.dispose();
+    super.dispose();
+  }
+
+  void _goToTab(int i) {
+    setState(() => _tab = i);
+    if (currentStyle == AppStyle.cupertino) _cupertinoTabs.index = i;
   }
 
   void _initForegroundService() {
@@ -233,21 +249,15 @@ class _HomePageState extends State<HomePage> {
         },
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Tersimpan: $path')),
-      );
+      showAppMessage(context, 'Tersimpan: $path');
       await _reloadHistory();
     } on DioException catch (e) {
       if (e.type == DioExceptionType.cancel) return;
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Gagal: ${e.message}')));
+      showAppMessage(context, 'Gagal: ${e.message}');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Gagal: $e')));
+      showAppMessage(context, 'Gagal: $e');
     } finally {
       _lastFgPct = -1;
       await _stopFgService();
@@ -271,23 +281,141 @@ class _HomePageState extends State<HomePage> {
           : _cobaltCtrl.text.trim();
     });
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Pengaturan tersimpan')));
+    showAppMessage(context, 'Pengaturan tersimpan');
   }
 
   @override
   Widget build(BuildContext context) {
+    final style = currentStyle;
+    final pages = [_downloadTab(), _historyTab(), _settingsTab()];
+    const titles = ['Unduh', 'Riwayat', 'Pengaturan'];
+
+    // iOS — Cupertino: tab bar bawah + navigation bar ala iPhone.
+    if (style == AppStyle.cupertino) {
+      return CupertinoTabScaffold(
+        controller: _cupertinoTabs,
+        tabBar: CupertinoTabBar(
+          items: const [
+            BottomNavigationBarItem(
+              icon: Icon(CupertinoIcons.cloud_download),
+              label: 'Unduh',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(CupertinoIcons.clock),
+              label: 'Riwayat',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(CupertinoIcons.settings),
+              label: 'Pengaturan',
+            ),
+          ],
+        ),
+        tabBuilder: (context, index) => CupertinoTabView(
+          builder: (_) => CupertinoPageScaffold(
+            navigationBar: CupertinoNavigationBar(
+              middle: Text(titles[index]),
+            ),
+            child: SafeArea(child: pages[index]),
+          ),
+        ),
+      );
+    }
+
+    // macOS — gaya Mac: sidebar kiri + jendela (macos_ui).
+    if (style == AppStyle.macos) {
+      return mac.MacosWindow(
+        titleBar: const mac.TitleBar(title: Text('FinalLink')),
+        sidebar: mac.Sidebar(
+          minWidth: 200,
+          builder: (context, scrollController) => mac.SidebarItems(
+            currentIndex: _tab,
+            onChanged: _goToTab,
+            items: const [
+              mac.SidebarItem(
+                leading: mac.MacosIcon(CupertinoIcons.cloud_download),
+                label: Text('Unduh'),
+              ),
+              mac.SidebarItem(
+                leading: mac.MacosIcon(CupertinoIcons.clock),
+                label: Text('Riwayat'),
+              ),
+              mac.SidebarItem(
+                leading: mac.MacosIcon(CupertinoIcons.settings),
+                label: Text('Pengaturan'),
+              ),
+            ],
+          ),
+        ),
+        child: pages[_tab],
+      );
+    }
+
+    // Windows — Fluent: NavigationView + panel kiri (fluent_ui).
+    if (style == AppStyle.fluent) {
+      return fluent.NavigationView(
+        pane: fluent.NavigationPane(
+          selected: _tab,
+          onChanged: _goToTab,
+          items: [
+            fluent.PaneItem(
+              icon: const Icon(fluent.FluentIcons.download),
+              title: const Text('Unduh'),
+              body: pages[0],
+            ),
+            fluent.PaneItem(
+              icon: const Icon(fluent.FluentIcons.history),
+              title: const Text('Riwayat'),
+              body: pages[1],
+            ),
+            fluent.PaneItem(
+              icon: const Icon(fluent.FluentIcons.settings),
+              title: const Text('Pengaturan'),
+              body: pages[2],
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Linux — GTK/adaptif: rail navigasi kiri + konten.
+    if (style == AppStyle.gtk) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('FinalLink')),
+        body: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: _tab,
+              onDestinationSelected: _goToTab,
+              labelType: NavigationRailLabelType.all,
+              destinations: const [
+                NavigationRailDestination(
+                  icon: Icon(Icons.download),
+                  label: Text('Unduh'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.history),
+                  label: Text('Riwayat'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.settings),
+                  label: Text('Pengaturan'),
+                ),
+              ],
+            ),
+            const VerticalDivider(width: 1),
+            Expanded(child: pages[_tab]),
+          ],
+        ),
+      );
+    }
+
+    // Android — Material 3: app bar + tab bawah.
     return Scaffold(
       appBar: AppBar(title: const Text('FinalLink'), centerTitle: true),
-      body: switch (_tab) {
-        0 => _downloadTab(),
-        1 => _historyTab(),
-        _ => _settingsTab(),
-      },
+      body: pages[_tab],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _tab,
-        onTap: (i) => setState(() => _tab = i),
+        onTap: _goToTab,
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.download),
@@ -310,61 +438,55 @@ class _HomePageState extends State<HomePage> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
+        const AMutedText(
           'Tempel link apa saja — FinalLink akan cari link finalnya, lalu ambil medianya.',
-          style: TextStyle(color: Colors.white70),
         ),
         const SizedBox(height: 12),
-        TextField(
+        ATextField(
           controller: _linkCtrl,
-          decoration: InputDecoration(
-            hintText: 'Tempel link di sini…',
-            border: const OutlineInputBorder(),
-            suffixIcon: IconButton(
-              icon: const Icon(Icons.paste),
-              onPressed: _paste,
-              tooltip: 'Tempel',
-            ),
-          ),
+          hint: 'Tempel link di sini…',
           onSubmitted: (_) => _resolve(),
+          suffix: AIconButton(
+            icon: Icons.paste,
+            onPressed: _paste,
+            tooltip: 'Tempel',
+          ),
         ),
         const SizedBox(height: 12),
-        FilledButton.icon(
+        AButton.primary(
+          label: _busy ? 'Mencari…' : 'Cari link final',
+          icon: Icons.search,
+          busy: _busy,
           onPressed: _busy ? null : _resolve,
-          icon: _busy
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.search),
-          label: Text(_busy ? 'Mencari…' : 'Cari link final'),
         ),
         const SizedBox(height: 8),
         const Wrap(
           spacing: 6,
           runSpacing: 6,
           children: [
-            Chip(label: Text('Terabox')),
-            Chip(label: Text('MEGA')),
-            Chip(label: Text('YouTube')),
-            Chip(label: Text('Facebook')),
-            Chip(label: Text('Instagram')),
-            Chip(label: Text('Threads')),
-            Chip(label: Text('X')),
-            Chip(label: Text('TikTok')),
-            Chip(label: Text('Dropbox')),
-            Chip(label: Text('Google Drive')),
-            Chip(label: Text('MediaFire')),
-            Chip(label: Text('PixelDrain')),
-            Chip(label: Text('GoFile')),
-            Chip(label: Text('Short link')),
+            AChip(label: 'Terabox'),
+            AChip(label: 'MEGA'),
+            AChip(label: 'YouTube'),
+            AChip(label: 'Facebook'),
+            AChip(label: 'Instagram'),
+            AChip(label: 'Threads'),
+            AChip(label: 'X'),
+            AChip(label: 'TikTok'),
+            AChip(label: 'Dropbox'),
+            AChip(label: 'Google Drive'),
+            AChip(label: 'MediaFire'),
+            AChip(label: 'PixelDrain'),
+            AChip(label: 'GoFile'),
+            AChip(label: 'Short link'),
           ],
         ),
         if (_error != null) ...[
           const SizedBox(height: 16),
-          Card(
-            color: Colors.red.shade900,
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.red.shade900,
+              borderRadius: BorderRadius.circular(12),
+            ),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(_error!),
@@ -380,7 +502,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _resultCard(ResolveResult r) {
-    return Card(
+    return ACard(
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -388,10 +510,10 @@ class _HomePageState extends State<HomePage> {
           children: [
             Row(
               children: [
-                Chip(label: Text(platformLabel(r.platform))),
+                AChip(label: platformLabel(r.platform)),
                 const SizedBox(width: 8),
                 if (r.chain.length > 1)
-                  Chip(label: Text('${r.chain.length - 1} lompatan')),
+                  AChip(label: '${r.chain.length - 1} lompatan'),
               ],
             ),
             const SizedBox(height: 8),
@@ -403,21 +525,19 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(height: 8),
             Row(
               children: [
-                TextButton.icon(
+                AButton.text(
+                  label: 'Salin',
+                  icon: Icons.copy,
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: r.finalUrl));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Link final disalin')),
-                    );
+                    showAppMessage(context, 'Link final disalin');
                   },
-                  icon: const Icon(Icons.copy),
-                  label: const Text('Salin'),
                 ),
-                TextButton.icon(
+                AButton.text(
+                  label: 'Bagikan',
+                  icon: Icons.share,
                   onPressed: () =>
                       Share.share(r.finalUrl, subject: 'FinalLink'),
-                  icon: const Icon(Icons.share),
-                  label: const Text('Bagikan'),
                 ),
               ],
             ),
@@ -426,7 +546,11 @@ class _HomePageState extends State<HomePage> {
               Text(r.note!, style: const TextStyle(color: Colors.amber)),
             ],
             if (r.candidates.isNotEmpty) ...[
-              const Divider(),
+              Container(
+                height: 1,
+                color: Colors.white24,
+                margin: const EdgeInsets.symmetric(vertical: 8),
+              ),
               const Text(
                 'Bisa diunduh:',
                 style: TextStyle(fontWeight: FontWeight.bold),
@@ -436,9 +560,9 @@ class _HomePageState extends State<HomePage> {
                 _candidateTile(i, r.candidates[i]),
             ],
             if (r.needsTeraboxLogin)
-              FilledButton(
-                onPressed: () => setState(() => _tab = 2),
-                child: const Text('Isi cookie Terabox di Pengaturan'),
+              AButton.primary(
+                label: 'Isi cookie Terabox di Pengaturan',
+                onPressed: () => _goToTab(2),
               ),
           ],
         ),
@@ -449,8 +573,8 @@ class _HomePageState extends State<HomePage> {
   Widget _candidateTile(int i, Candidate c) {
     final busy = _downloading[i] == true;
     final p = _progress[i] ?? 0;
-    return Card(
-      child: ListTile(
+    return ACard(
+      child: AListTile(
         title: Text(c.title, maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: Text(
           '${c.quality} · ${c.ext.toUpperCase()}'
@@ -458,12 +582,12 @@ class _HomePageState extends State<HomePage> {
           '${busy ? ' · ${(p * 100).toStringAsFixed(0)}% · $_speed' : ''}',
         ),
         trailing: busy
-            ? IconButton(
-                icon: const Icon(Icons.cancel),
+            ? AIconButton(
+                icon: Icons.cancel,
                 onPressed: () => _cancelToken?.cancel(),
               )
-            : IconButton(
-                icon: const Icon(Icons.download),
+            : AIconButton(
+                icon: Icons.download,
                 onPressed: () => _download(i, c),
               ),
       ),
@@ -480,8 +604,8 @@ class _HomePageState extends State<HomePage> {
       itemBuilder: (context, i) {
         final h = _history[i];
         final exists = File(h.path).existsSync();
-        return Card(
-          child: ListTile(
+        return ACard(
+          child: AListTile(
             title: Text(h.title, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text(
               '${h.platform} · ${formatBytes(h.size)} · '
@@ -492,14 +616,14 @@ class _HomePageState extends State<HomePage> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton(
-                  icon: const Icon(Icons.share),
+                AIconButton(
+                  icon: Icons.share,
                   onPressed: exists
                       ? () => Share.shareXFiles([XFile(h.path)])
                       : null,
                 ),
-                IconButton(
-                  icon: const Icon(Icons.delete),
+                AIconButton(
+                  icon: Icons.delete,
                   onPressed: () async {
                     final items = List.of(_history)..removeAt(i);
                     if (exists) {
@@ -523,76 +647,59 @@ class _HomePageState extends State<HomePage> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Kecepatan unduhan',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
+        const ASectionTitle('Kecepatan unduhan'),
         const SizedBox(height: 6),
-        const Text(
+        const AMutedText(
           'Jumlah koneksi paralel per file (ala MDM: 30–60). File dipecah '
           'jadi segmen dan semua segmen diunduh bareng. Kalau server tidak '
           'mendukung Range, otomatis balik ke 1 koneksi.',
-          style: TextStyle(color: Colors.white70),
         ),
         const SizedBox(height: 8),
-        SegmentedButton<int>(
+        ASegmented<int>(
           segments: const [
-            ButtonSegment(value: 8, label: Text('8')),
-            ButtonSegment(value: 16, label: Text('16')),
-            ButtonSegment(value: 32, label: Text('32')),
-            ButtonSegment(value: 48, label: Text('48')),
-            ButtonSegment(value: 60, label: Text('60')),
+            (8, '8'),
+            (16, '16'),
+            (32, '32'),
+            (48, '48'),
+            (60, '60'),
           ],
-          selected: {_connections},
-          onSelectionChanged: (s) =>
-              setState(() => _connections = s.first),
+          selected: _connections,
+          onChanged: (v) => setState(() => _connections = v),
         ),
         const SizedBox(height: 16),
-        const Text(
-          'Terabox',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
+        const ASectionTitle('Terabox'),
         const SizedBox(height: 6),
-        const Text(
+        const AMutedText(
           'Terabox menolak daftar file tanpa login. Isi cookie ndus dari '
           'browser yang sudah login Terabox (sekali saja, tersimpan di HP).',
-          style: TextStyle(color: Colors.white70),
         ),
         const SizedBox(height: 8),
-        TextField(
+        ATextField(
           controller: _ndusCtrl,
-          decoration: const InputDecoration(
-            hintText: 'Cookie ndus…',
-            border: OutlineInputBorder(),
-          ),
-          obscureText: true,
+          hint: 'Cookie ndus…',
+          obscure: true,
         ),
         const SizedBox(height: 16),
-        const Text(
-          'Cobalt (Facebook / Instagram / Threads / X / TikTok)',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
+        const ASectionTitle('Cobalt (Facebook / Instagram / Threads / X / TikTok)'),
         const SizedBox(height: 6),
-        const Text(
+        const AMutedText(
           'Server pengambil media. Biarkan bawaan kecuali server itu mati.',
-          style: TextStyle(color: Colors.white70),
         ),
         const SizedBox(height: 8),
-        TextField(
+        ATextField(
           controller: _cobaltCtrl,
-          decoration: const InputDecoration(
-            hintText: 'api.cobalt.tools',
-            border: OutlineInputBorder(),
-          ),
+          hint: 'api.cobalt.tools',
         ),
         const SizedBox(height: 16),
-        FilledButton.icon(
+        AButton.primary(
+          label: 'Simpan pengaturan',
+          icon: Icons.save,
           onPressed: _savePrefs,
-          icon: const Icon(Icons.save),
-          label: const Text('Simpan pengaturan'),
         ),
         const SizedBox(height: 24),
-        const Text('FinalLink v1.1.0 — Flutter, Android & iOS.'),
+        const Text(
+          'FinalLink v1.2.0 — Android · iOS · macOS · Windows · Linux.',
+        ),
       ],
     );
   }
