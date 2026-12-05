@@ -68,7 +68,32 @@ Build desktop dibuat otomatis oleh GitHub Actions di setiap push ke
   di Files, atau `sudo dpkg -i FinalLink-linux.deb`. Setelah terpasang,
   FinalLink muncul di menu aplikasi.
 
-- `lib/main.dart` — UI (Unduh / Riwayat / Pengaturan)
+## Tampilan per platform
+
+Tiap platform tampil beda, sesuai bahasa desainnya sendiri — bukan satu
+tampilan iOS dipakai di mana-mana:
+
+| Platform | Gaya | Cangkang |
+|---|---|---|
+| Android | Material 3 | AppBar + tab bawah |
+| iOS | Cupertino | Tab bar + navigation bar ala iPhone |
+| macOS | Gaya Mac | Jendela + sidebar kiri |
+| Windows | Fluent | NavigationView + panel kiri |
+| Linux | GTK/adaptif | Tema Ubuntu/Adwaita + rail navigasi kiri |
+
+Logika (resolve, unduh, riwayat, pengaturan) tetap satu; yang berganti
+hanya cangkang + widget lewat lapisan adaptif di `lib/src/ui/`. Catatan
+jujur: paket `yaru`/`adwaita` tidak dipakai untuk Linux — keduanya
+berdiri di atas fork `material_ui` yang `ThemeData`-nya tidak cocok
+dengan `MaterialApp` Flutter, jadi Linux memakai tema manual (oranye
+Ubuntu + abu Adwaita).
+
+- `lib/main.dart` — UI (Unduh / Riwayat / Pengaturan). Logikanya satu;
+  tampilannya beda per platform (lihat bawah).
+- `lib/src/ui/` — tampilan per platform: `platform_style.dart`
+  (pilih gaya dari `Platform`) + `adaptive.dart` (widget `A*`:
+  `AdaptiveApp`, `AButton`, `ATextField`, `ACard`, `AListTile`,
+  `ASegmented`, `AChip`, `showAppMessage`).
 - `lib/src/core/` — mesin umum: `platform_detect.dart` (deteksi platform
   + daftar shortener), `link_resolver.dart` (resolve short link + dispatch),
   `download_engine.dart` (unduhan multi-koneksi + riwayat)
