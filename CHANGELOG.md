@@ -11,10 +11,11 @@ First published GitHub release (CI run #95). Install files: `FinalLink.apk`, `Fi
 - **Per-platform UI.** One shared logic layer with a native shell per platform: Material 3 on Android, Cupertino on iOS, Mac style on macOS (`macos_ui`), Fluent on Windows (`fluent_ui`), GTK-adaptive theme on Linux. Adaptive widget layer in `lib/src/ui/` (`platform_style.dart`, `adaptive.dart`).
 - **Desktop targets.** macOS (DMG, Universal — Apple Silicon + Intel builds merged with `lipo`), Windows (single Inno Setup installer EXE), Linux (`.deb`).
 - **CI publishes all five artifacts** to a versioned release (`v1.2.0`) and to the rolling `latest` release, with generated release notes. Concurrency cancels older runs when a newer push lands.
+- **Automatic release notes.** The publish job formats every release from a standard template (`.github/scripts/make-release-body.sh` + `.github/release.yml`): summary, What's New / Improvements / Bug Fixes from this changelog, Downloads, Compatibility, Installation Notes, and a Full Changelog compare link. Pre-releases are detected automatically from the version (a hyphen, e.g. `1.3.0-beta.1`).
 
 ### Changed
 
-- **Code restructured one folder per service** for easier maintenance: `lib/src/core/` (platform detection, link resolver, download engine) + `lib/src/platforms/{youtube,terabox,mega,social,cobalt,cloud}/`, each with its own README, + `lib/src/ui/` for the platform shells.
+- **Code restructured one folder per service** for easier maintenance: `lib/src/core/` (platform detection, link resolver, download engine) + `lib/src/platforms/{youtube,terabox,mega,social,cloud}/` (Cobalt client lives in `social/`), each with its own README, + `lib/src/ui/` for the platform shells.
 - Linux does not use the `yaru`/`adwaita` packages: both are built on the `material_ui` fork whose `ThemeData` is incompatible with Flutter's `MaterialApp`. Linux uses a hand-built theme instead (Ubuntu orange seed, Adwaita-grey scaffold).
 
 ### Fixed (CI)
