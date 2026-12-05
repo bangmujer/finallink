@@ -46,7 +46,8 @@ jobs:
           name: finallink-ipa
           path: FinalLink.ipa
 
-  build-macos:
+  # macOS Apple Silicon (arm64)
+  build-macos-arm64:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -57,13 +58,53 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter build macos --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finallink-macos-arm64
+          path: build/macos/Build/Products/Release/FinalLink.app
+
+  # macOS Intel (x86_64)
+  build-macos-intel:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.7"
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter build macos --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finallink-macos-intel
+          path: build/macos/Build/Products/Release/FinalLink.app
+
+  # Gabung arm64 + Intel jadi satu app Universal, lalu DMG
+  build-macos-universal:
+    needs: [build-macos-arm64, build-macos-intel]
+    runs-on: macos-15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: finallink-macos-arm64
+          path: mac-arm64
+      - uses: actions/download-artifact@v4
+        with:
+          name: finallink-macos-intel
+          path: mac-intel
       - run: |
-          cd build/macos/Build/Products/Release
+          cp -R mac-arm64/FinalLink.app FinalLink.app
+          for bin in Contents/MacOS/FinalLink Contents/Frameworks/App.framework/App Contents/Frameworks/Flutter.framework/Flutter; do
+            lipo -create -output "FinalLink.app/$bin" "mac-arm64/FinalLink.app/$bin" "mac-intel/FinalLink.app/$bin"
+            lipo -info "FinalLink.app/$bin"
+          done
           hdiutil create -volname FinalLink -srcfolder FinalLink.app -ov -format UDZO FinalLink-macos.dmg
+          ls -lh FinalLink-macos.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: finallink-macos
-          path: build/macos/Build/Products/Release/FinalLink-macos.dmg
+          path: FinalLink-macos.dmg
 
   build-windows:
     runs-on: windows-latest
@@ -76,11 +117,12 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter build windows --release
-      - run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath FinalLink-windows.zip
+      - run: choco install innosetup -y
+      - run: iscc windows/installer.iss
       - uses: actions/upload-artifact@v4
         with:
           name: finallink-windows
-          path: FinalLink-windows.zip
+          path: windows/installer-out/FinalLink-Windows-Setup.exe
 
   build-linux:
     runs-on: ubuntu-latest
@@ -104,7 +146,7 @@ jobs:
           path: FinalLink-linux.tar.gz
 
   publish:
-    needs: [build-apk, build-ipa, build-macos, build-windows, build-linux]
+    needs: [build-apk, build-ipa, build-macos-universal, build-windows, build-linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -140,5 +182,5 @@ jobs:
             dist/FinalLink.apk
             dist/FinalLink.ipa
             dist/FinalLink-macos.dmg
-            dist/FinalLink-windows.zip
+            dist/FinalLink-Windows-Setup.exe
             dist/FinalLink-linux.tar.gz
