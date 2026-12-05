@@ -62,10 +62,12 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter build macos --release
+      # zip pakai ditto supaya symlink di dalam .app (mis. Flutter.framework/Flutter) terjaga
+      - run: ditto -c -k --keepParent build/macos/Build/Products/Release/FinalLink.app FinalLink-arm64.app.zip
       - uses: actions/upload-artifact@v4
         with:
           name: finallink-macos-arm64
-          path: build/macos/Build/Products/Release/FinalLink.app
+          path: FinalLink-arm64.app.zip
 
   # macOS Intel (x86_64)
   build-macos-intel:
@@ -79,10 +81,12 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter build macos --release
+      # zip pakai ditto supaya symlink di dalam .app (mis. Flutter.framework/Flutter) terjaga
+      - run: ditto -c -k --keepParent build/macos/Build/Products/Release/FinalLink.app FinalLink-intel.app.zip
       - uses: actions/upload-artifact@v4
         with:
           name: finallink-macos-intel
-          path: build/macos/Build/Products/Release/FinalLink.app
+          path: FinalLink-intel.app.zip
 
   # Gabung arm64 + Intel jadi satu app Universal, lalu DMG
   build-macos-universal:
@@ -98,21 +102,25 @@ jobs:
           name: finallink-macos-intel
           path: mac-intel
       - run: |
+          ditto -x -k mac-arm64/FinalLink-arm64.app.zip mac-arm64
+          ditto -x -k mac-intel/FinalLink-intel.app.zip mac-intel
+          ls -la mac-arm64/FinalLink.app/Contents/Frameworks/Flutter.framework/
+      - run: |
           # flutter build macos --release sudah menghasilkan biner universal (arm64+x86_64)
           # jadi lipo hanya dipakai bila kedua artefak masih single-arch yang berbeda
-          cp -R mac-arm64 FinalLink.app
+          cp -R mac-arm64/FinalLink.app FinalLink.app
           for bin in Contents/MacOS/FinalLink Contents/Frameworks/App.framework/App Contents/Frameworks/Flutter.framework/Flutter; do
-            a=$(lipo -info "mac-arm64/$bin")
-            b=$(lipo -info "mac-intel/$bin")
+            a=$(lipo -info "mac-arm64/FinalLink.app/$bin")
+            b=$(lipo -info "mac-intel/FinalLink.app/$bin")
             echo "arm64-job $bin: $a"
             echo "intel-job $bin: $b"
             if echo "$a" | grep -q arm64 && echo "$a" | grep -q x86_64; then
               echo "$bin already universal, keeping arm64-job copy"
             elif echo "$b" | grep -q arm64 && echo "$b" | grep -q x86_64; then
-              cp "mac-intel/$bin" "FinalLink.app/$bin"
+              cp "mac-intel/FinalLink.app/$bin" "FinalLink.app/$bin"
               echo "$bin universal in intel-job copy, using it"
             else
-              lipo -create -output "FinalLink.app/$bin" "mac-arm64/$bin" "mac-intel/$bin"
+              lipo -create -output "FinalLink.app/$bin" "mac-arm64/FinalLink.app/$bin" "mac-intel/FinalLink.app/$bin"
             fi
             lipo -info "FinalLink.app/$bin"
           done
