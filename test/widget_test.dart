@@ -1,5 +1,5 @@
 import 'package:finallink/main.dart';
-import 'package:finallink/src/platform_detect.dart';
+import 'package:finallink/src/core/platform_detect.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
