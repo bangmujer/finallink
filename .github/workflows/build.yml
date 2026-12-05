@@ -275,6 +275,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           bash .github/scripts/make-release-body.sh "v${{ steps.version.outputs.version }}" "${{ steps.version.outputs.version }}" "${{ steps.version.outputs.prev_tag }}" "${{ steps.version.outputs.prerelease }}" > body-v.md
-          gh release edit "v${{ steps.version.outputs.version }}" --body-file body-v.md
+          gh release edit "v${{ steps.version.outputs.version }}" --notes-file body-v.md
           bash .github/scripts/make-release-body.sh "latest" "${{ steps.version.outputs.version }}" "${{ steps.version.outputs.prev_tag }}" "${{ steps.version.outputs.prerelease }}" > body-latest.md
-          gh release edit latest --body-file body-latest.md
+          gh release edit latest --notes-file body-latest.md
