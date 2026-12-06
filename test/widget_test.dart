@@ -6,8 +6,12 @@ void main() {
   testWidgets('FinalLink home renders', (WidgetTester tester) async {
     await tester.pumpWidget(const FinalLinkApp());
     expect(find.text('FinalLink'), findsWidgets);
-    expect(find.text('Unduh'), findsOneWidget);
+    // "Unduh" muncul dua kali: judul layar besar (AScreenTitle) + label
+    // navigasi (v1.3.0 Liquid Glass / Tahoe).
+    expect(find.text('Unduh'), findsNWidgets(2));
     expect(find.text('Riwayat'), findsOneWidget);
+    expect(find.text('Cari link final'), findsOneWidget);
+    expect(find.text('PLATFORM'), findsOneWidget);
   });
 
   test('platform detection', () {
