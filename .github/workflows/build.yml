@@ -1,4 +1,4 @@
-name: "FinalLink all platforms v1.2.0"
+name: "FinalLink all platforms v1.3.0"
 
 on:
   push:
@@ -180,9 +180,13 @@ jobs:
           ln -sf /usr/lib/finallink/finallink $PKG/usr/bin/finallink
           cp linux/finallink.desktop $PKG/usr/share/applications/finallink.desktop
           cp linux/app_icon.png $PKG/usr/share/icons/hicolor/512x512/apps/finallink.png
-          cat > $PKG/DEBIAN/control <<'EOF'
+          # Versi .deb diambil dari pubspec.yaml (dulu hardcode 1.1.0,
+          # jadi apt tidak mendeteksi upgrade) — sama sumbernya dengan
+          # tag rilis di job publish.
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          cat > $PKG/DEBIAN/control <<EOF
           Package: finallink
-          Version: 1.1.0
+          Version: $VERSION
           Section: utils
           Priority: optional
           Architecture: amd64
