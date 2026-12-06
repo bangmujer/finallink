@@ -44,6 +44,8 @@ class TeraboxClient {
         'Cookie': 'ndus=$ndus',
       },
       validateStatus: (_) => true,
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 30),
     ),
   );
 
