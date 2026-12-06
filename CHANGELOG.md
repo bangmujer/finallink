@@ -2,6 +2,18 @@
 
 All notable changes to FinalLink. Versions 1.0.0 and 1.1.0 were built and verified locally during development; the first release published on GitHub is **1.2.0**.
 
+## 1.2.2 — 2026-12-06
+
+YouTube now uses the same extraction as MJR Browser (MDM): raw InnerTube `player` calls as the VISIONOS client (with the watch page's `visitorData` as `X-Goog-Visitor-Id`), ANDROID for the muxed single-file stream, IOS as fallback. The `youtube_explode_dart` library is gone — its `videos.get` threw `VideoUnavailableException` whenever YouTube bot-gated a network, and its manifest fetch took 7–50+ s. The same video now resolves in ~1.5 s with up to 2160p video-only + audio, and the VISIONOS/ANDROID stream URLs were range-tested (HTTP 206 at byte 0, 2,000,000 and 8,000,000).
+
+### Added
+
+- YouTube: video-only streams up to 2160p (H.264 first) alongside the 360p video+audio single file and the audio-only track.
+
+### Changed
+
+- YouTube extraction rewritten on raw InnerTube (VISIONOS + ANDROID + IOS), ported from MJR Browser's `YouTubeExtraction.swift`; `youtube_explode_dart` dependency removed.
+
 ## 1.2.1 — 2026-12-06
 
 Search could silently do nothing: the resolve path had no timeouts anywhere, so a stalled request left the button stuck on "Mencari…" forever — no result, no error. This release also fixes the dead default Cobalt instance.

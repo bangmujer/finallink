@@ -23,9 +23,9 @@ Direct file links (mp4, mp3, pdf, zip, apk, …) download with progress, no reso
 
 - Public file links. The real filename is decrypted from the link attributes (AES-CBC), the file downloads on a single connection, and is decrypted afterwards (AES-128-CTR) into its final form. The encrypted `.enc` temp file is deleted after decryption.
 
-### YouTube (`lib/src/platforms/youtube/`, `youtube_explode_dart`)
+### YouTube (`lib/src/platforms/youtube/`, raw InnerTube)
 
-- Video+audio (muxed) streams, best quality first, and audio-only streams. Pick the quality you want from the candidate list.
+- Video+audio (muxed) single-file stream, video-only streams up to 2160p (H.264 first), and an audio-only track. Pick the quality you want from the candidate list.
 
 ### Facebook, Instagram, Threads, X, TikTok (`lib/src/platforms/social/`, Cobalt API)
 
