@@ -8,7 +8,7 @@
   - Android: Android SDK (API 35/36) + JDK 17.
   - iOS / macOS: Xcode on a Mac.
   - Windows: Visual Studio with the C++ desktop workload, on Windows.
-  - Linux: ninja + the GTK 3 development libraries (package names depend on your distro).
+  - Linux: ninja + the GTK 3 development libraries. On Debian/Ubuntu, CI installs `clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev`.
 
 ## Build from source
 
@@ -41,7 +41,7 @@ flutter test
 
 ## How CI builds and releases
 
-Workflow `.github/workflows/build.yml` — **"FinalLink all platforms v1.2.0"**. It runs on every push to `main` and on manual dispatch (`workflow_dispatch`). A concurrency group (`finallink-main`, `cancel-in-progress: true`) cancels an older run when a newer push lands.
+Workflow `.github/workflows/build.yml` — **"FinalLink all platforms v1.3.0"**. It runs on every push to `main` and on manual dispatch (`workflow_dispatch`). A concurrency group (`finallink-main`, `cancel-in-progress: true`) cancels an older run when a newer push lands.
 
 Jobs (8):
 
@@ -56,9 +56,11 @@ Jobs (8):
 | `build-linux` | ubuntu-latest | `FinalLink-linux.deb` |
 | `publish` | ubuntu-latest | releases `v<version>` + `latest` |
 
+The **build-windows** job injects the installer version from `pubspec.yaml` into `windows/installer.iss` before running `iscc` — the literal in the script is only the fallback for local builds.
+
 The **macOS Universal DMG** merges the arm64 and Intel builds: `flutter build macos --release` already produces a universal binary, so the merge step checks each binary with `lipo -info` first and only runs `lipo -create` when the two inputs are still single-architecture and different. The three merged binaries are the main executable, `App.framework/App`, and `FlutterMacOS.framework/FlutterMacOS`. The bundle is packed into the DMG with `hdiutil`.
 
-The **publish** job reads the version from `pubspec.yaml` and creates two releases with the same five files: a versioned tag (`v1.2.0`) and the rolling `latest` tag. A version containing a hyphen (e.g. `1.3.0-beta.1`) is published as a pre-release automatically. After the upload, the **Format release notes** step rebuilds both release bodies from a standard template (`.github/scripts/make-release-body.sh`): summary, What's New / Improvements / Bug Fixes from the version's `CHANGELOG.md` section, Downloads (only assets actually attached), Compatibility, Installation Notes, and a Full Changelog compare link against the previous version tag. Pull-request notes, when there are any, are categorized by `.github/release.yml`. The step is idempotent — every run re-applies the same body, so re-runs converge instead of leaving stale text. The softprops-generated notes remain as a fallback if the format step ever fails.
+The **publish** job reads the version from `pubspec.yaml` and creates two releases with the same five files: a versioned tag (`v<version>`, currently `v1.3.0`) and the rolling `latest` tag. A version containing a hyphen (e.g. `1.3.0-beta.1`) is published as a pre-release automatically. After the upload, the **Format release notes** step rebuilds both release bodies from a standard template (`.github/scripts/make-release-body.sh`): summary, What's New / Improvements / Bug Fixes from this changelog, Downloads (only assets actually attached), Compatibility, Installation Notes, and a Full Changelog compare link against the previous version tag. Pull-request notes, when there are any, are categorized by `.github/release.yml`. The step is idempotent — every run re-applies the same body, so re-runs converge instead of leaving stale text. The softprops-generated notes remain as a fallback if the format step ever fails.
 
 ## Project layout
 

@@ -2,37 +2,25 @@
 
 All notable changes to FinalLink. Versions 1.0.0 and 1.1.0 were built and verified locally during development; the first release published on GitHub is **1.2.0**.
 
-## 1.3.1 — 2026-12-07
-
-Build debug: tombol "Cari link final" tidak merespons saat Ruslim mengetes link YouTube di iPhone (v1.3.0) — link sudah tertempel, tombol tetap "Cari link final", tanpa hasil dan tanpa pesan error.
-
-### Added
-
-- **Log debug (Pengaturan → Log debug).** Setiap langkah pencarian dicatat dengan jam: ketukan tombol, URL yang diurai, platform yang terdeteksi, tiap request YouTube (watch page visitorData, player POST VISIONOS / ANDROID / IOS dengan status HTTP + durasi), jumlah kandidat, dan error lengkap dengan tipenya. Log hanya tersimpan di RAM (hilang saat app ditutup), bisa disalin dan dibersihkan dari layar yang sama.
-
-### Fixed
-
-- **`_resolve()` tidak lagi diam total sebelum spinner.** URL kini diurai di dalam blok try dan `_busy` dinyalakan dulu, jadi kegagalan apa pun sebelum pencarian selalu menampilkan kotak error merah — tombol tidak bisa lagi tidak merespons tanpa pesan.
-
 ## 1.3.0 — 2026-12-07
 
-Redesain UI/UX penuh, dipilih Ruslim dari 10 arah mockup: **Liquid Glass buat HP, macOS Tahoe buat desktop** — keduanya dengan rasa "programmer yang paham desain": tanpa gradien dekoratif, satu aksen biru sistem, komponen native, info padat dan jujur, state nyata (bukan semua sempurna). Tema gelap v1.2.x diganti terang di semua platform.
+Full UI/UX redesign, picked by Bodhi from 10 mockup directions: **Liquid Glass for phones, macOS Tahoe for desktop** — both with a "programmer who understands design" feel: no decorative gradients, one system-blue accent, native components, dense and honest information, real states (not everything perfect). The dark theme of v1.2.x is replaced by a light theme on all platforms.
 
 ### Added
 
-- **Liquid Glass (Android + iOS).** Latar abu sistem datar, kartu putih dengan hairline, judul layar besar-tegas, kolom link sebagai hero, tombol "Unduh" teks biru per kandidat, progress bar saat mengunduh, penanda "N aktif" di judul Unduh.
-- **macOS Tahoe (macOS + Windows + Linux).** Sidebar dengan seksi Menu + Platform (Terabox / YouTube / MEGA membuka tab Unduh), footer versi, daftar Riwayat padat ala Finder, pintasan keyboard terlihat (Enter untuk mencari).
-- **Filter Riwayat.** Segmented Semua / Berjalan / Selesai — unduhan yang sedang berjalan kini tampil di Riwayat dengan progress hidup + kecepatan + tombol Batal, bukan hanya di tab Unduh.
-- **Tombol mata di cookie ndus.** Cookie Terabox bisa ditampilkan/disembunyikan di Pengaturan.
+- **Liquid Glass (Android + iOS).** Flat system-grey background, white cards with hairlines, large bold screen titles, the link field as the hero, blue-text "Unduh" button per candidate, progress bar while downloading, an "N aktif" marker in the Download title.
+- **macOS Tahoe (macOS + Windows + Linux).** Sidebar with Menu + Platform sections (Terabox / YouTube / MEGA open the Download tab), version footer, dense Finder-style History list, visible keyboard shortcuts (Enter to search).
+- **History filter.** Segmented All / Running / Done — running downloads now appear in History with live progress + speed + a Cancel button, not only in the Download tab.
+- **Show/hide button for the ndus cookie.** The Terabox cookie can be shown or hidden in Settings.
 
 ### Changed
 
-- Semua tema jadi terang (dulu gelap di kelima platform); kartu tanpa bayangan, chip platform netral kecuali platform hasil resolve (biru).
-- Pesan error memakai latar merah muda terang + teks merah tua (dulu kotak merah gelap).
+- All themes are light (previously dark on all five platforms); cards without shadows, neutral platform chips except the resolved platform (blue).
+- Error messages use a light pink background + dark red text (previously a dark red box).
 
 ### Fixed
 
-- **Versi paket .deb kini diambil dari pubspec.yaml.** Sebelumnya hardcode `1.1.0` di workflow, jadi apt tidak mendeteksi upgrade ke versi baru.
+- **The .deb package version now comes from pubspec.yaml.** It was previously hardcoded to `1.1.0` in the workflow, so apt did not detect upgrades to newer versions.
 
 ## 1.2.2 — 2026-12-06
 
@@ -76,7 +64,7 @@ First published GitHub release (CI run #95). Install files: `FinalLink.apk`, `Fi
 ### Fixed (CI)
 
 - `flutter analyze` exits 1 on info-level lints alone in Flutter 3.47.7 — CI now runs `flutter analyze --no-fatal-infos`.
-- IPA packaging: `flutter build ipa --no-codesign` produces an `.xcarchive`, not an iphoneos `.app` — the IPA is now packed from the archive.
+- IPA packaging: `flutter build ipa --release --no-codesign` produces an `.xcarchive`, not an iphoneos `.app` — the IPA is now packed from the archive.
 - Windows installer: Inno Setup 6 does not ship `Indonesian.isl` — the language line was removed.
 - macOS Universal: `flutter build macos --release` already produces a universal binary, so the merge step checks architectures with `lipo -info` first; app bundles are zipped with `ditto` so symlinks survive the artifact round-trip; the bundle's real on-disk name is lowercase (`finallink.app`, engine framework `FlutterMacOS.framework`), and the merge step matches it case-insensitively.
 

@@ -22,7 +22,7 @@ The Terabox cookie is a login credential for your Terabox account. Anyone with i
 
 ## What leaves the device
 
-- **Pasted URLs** are sent to the service that hosts them (Terabox, MEGA, YouTube, Dropbox, Google Drive, …) and, for social links, to the **Cobalt instance you configured** (default `api.cobalt.tools`, a third-party service not run by this project). Cobalt sees the URL you paste and returns the direct media links.
+- **Pasted URLs** are sent to the service that hosts them (Terabox, MEGA, YouTube, Dropbox, Google Drive, …) and, for social links, to the **Cobalt instance you configured** (default `rue-cobalt.xenon.zone`, a third-party service not run by this project). Cobalt sees the URL you paste and returns the direct media links.
 - **Downloads** come directly from the hosting service (or its CDN) to the device. FinalLink adds no proxy in between.
 - Nothing else is uploaded. The app makes no requests on its own — every request starts with a link you paste or a download you start.
 
@@ -34,4 +34,4 @@ The Terabox cookie is a login credential for your Terabox account. Anyone with i
 
 ## If something is wrong
 
-If you believe a download or a link resolution leaks something it should not, open an issue at <https://github.com/bangmujer/finallink/issues> with the steps to reproduce (never include your `ndus` cookie or any other credential in an issue).
+If you believe a download or a link resolution leaks something it should not, open an issue at <https://github.com/bangmujer/finallink/issues> with the steps to reproduce (never include your `ndus` cookie or any other credential in an issue). See [SECURITY.md](SECURITY.md) for security reports.

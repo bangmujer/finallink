@@ -1,56 +1,91 @@
+<div align="center">
+
 # FinalLink
+
+**Paste any link. Get the file.**
 
 [![Build](https://github.com/bangmujer/finallink/actions/workflows/build.yml/badge.svg)](https://github.com/bangmujer/finallink/actions/workflows/build.yml)
 [![Latest release](https://img.shields.io/github/v/release/bangmujer/finallink)](https://github.com/bangmujer/finallink/releases/latest)
-[![Flutter](https://img.shields.io/badge/Flutter-3.47.7-02569B?logo=flutter)](https://flutter.dev)
+[![License](https://img.shields.io/github/license/bangmujer/finallink)](LICENSE)
 
-Paste any link — FinalLink follows every short-link hop to the final URL, then grabs the media. One Flutter codebase, five platforms, each with its own native look: Android, iOS, macOS, Windows, and Linux.
+Part of [MJR LABS](https://github.com/bangmujer) — Independent Software Development.
 
-**Supported sources:** Terabox · MEGA · YouTube · Facebook, Instagram, Threads, X, TikTok (via Cobalt) · Dropbox · Google Drive · MediaFire · PixelDrain · GoFile · any short link · any direct file link.
+</div>
 
-## Install
+## Overview
 
-Every green push to `main` publishes the same files to the versioned release and to the rolling `latest` release.
+FinalLink is an all-in-one downloader for Android, iOS, macOS, Windows, and Linux. Paste any link and it follows every short-link hop to the final URL, then downloads the media — Terabox, MEGA, YouTube, Facebook, Instagram, Threads, X, TikTok, Dropbox, Google Drive, MediaFire, PixelDrain, GoFile, any short link, or any direct file link.
 
-| Platform | File | Size | How to install |
-|---|---|---|---|
-| Android | [FinalLink.apk](https://github.com/bangmujer/finallink/releases/download/v1.3.1/FinalLink.apk) | ~54.5 MB | Download, allow install from unknown sources, install |
-| iOS | [FinalLink.ipa](https://github.com/bangmujer/finallink/releases/download/v1.3.1/FinalLink.ipa) | ~7.9 MB | Unsigned — install with a sideloading tool of your choice (AltStore, Sideloadly, TrollStore, …) |
-| macOS | [FinalLink-macos.dmg](https://github.com/bangmujer/finallink/releases/download/v1.3.1/FinalLink-macos.dmg) | ~22 MB | Universal (Apple Silicon + Intel). Open the DMG, drag the app to Applications |
-| Windows | [FinalLink-Windows-Setup.exe](https://github.com/bangmujer/finallink/releases/download/v1.3.1/FinalLink-Windows-Setup.exe) | ~10.7 MB | Single installer (Inno Setup). Run it and follow the wizard |
-| Linux | [FinalLink-linux.deb](https://github.com/bangmujer/finallink/releases/download/v1.3.1/FinalLink-linux.deb) | ~8.2 MB | Debian/Ubuntu: `sudo dpkg -i FinalLink-linux.deb` |
+One Flutter codebase, five platforms. The resolving, downloading, history, and settings logic is shared; only the shell changes per platform, each in its own native style. There is no account, no analytics, and no tracking — everything stays on the device.
 
-The rolling build is always at [github.com/bangmujer/finallink/releases/latest](https://github.com/bangmujer/finallink/releases/latest). Versioned releases (for example `v1.2.0`) keep the same files per version — see [CHANGELOG.md](CHANGELOG.md).
+## Screenshots
 
-## What it does
+No screenshots are in the repository yet. See [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) for the four screens to capture before this section is filled in.
 
-- **Resolves first, downloads second.** Short links are followed hop by hop (up to 12 hops, chain shown) until the final URL, then the matching service handler takes over. Direct file links (mp4, mp3, pdf, zip, apk, …) download with progress.
-- **Terabox** — share file list + direct download links. Needs your own login cookie (`ndus`), entered once in Settings.
-- **MEGA** — public file links; the real filename is decrypted and the file itself is decrypted (AES-128-CTR) after download.
-- **YouTube** — video+audio (muxed, best quality first) or audio-only.
-- **Social** — Facebook, Instagram, Threads, X, TikTok via the [Cobalt API](https://cobalt.tools). The Cobalt instance is configurable in Settings (default `rue-cobalt.xenon.zone`; the client tries a fallback list of community instances when the configured one fails).
+## Features
+
+### Resolve first, download second
+
+- Short links are followed hop by hop (up to 12 hops, chain shown) until the final URL, then the matching service handler takes over.
+- Direct file links (mp4, mp3, pdf, zip, apk, …) download with progress, no resolver needed.
+- Known shorteners include bit.ly, tinyurl, s.id, ouo.io, linkvertise, and shrinkme — 30 hosts in total (full list in `lib/src/core/platform_detect.dart`).
+
+### Supported sources
+
+- **Terabox** — share links resolve to a file list with direct download links. Requires your own `ndus` login cookie, entered once in Settings.
+- **MEGA** — public file links; the real filename is decrypted and the file is decrypted (AES-128-CTR) after download.
+- **YouTube** — video-only streams up to 2160p (H.264 first), a 360p video+audio single file, and an audio-only track, via raw InnerTube calls (VISIONOS + ANDROID + IOS).
+- **Social** — Facebook, Instagram, Threads, X, TikTok via the Cobalt API. The instance is configurable in Settings (default `rue-cobalt.xenon.zone`, with a fallback list of community instances).
 - **Cloud drives** — Dropbox share links become direct links; Google Drive handles large-file confirm tokens; MediaFire, PixelDrain, and GoFile resolve to direct links.
-- **Fast downloads** — a 1-byte Range probe, then the file is split into segments downloaded in parallel (8/16/32/48/60 connections, default 32, changeable in Settings). Falls back to a single connection when the server does not support Range. MEGA always downloads on one connection: the cipher state depends on the byte offset.
-- **Keeps going in the background** — on Android and iOS downloads run in a foreground service with a progress notification. On desktop they run in the app.
-- **History** — every finished download is recorded in local JSON history with title, size, and date.
 
-Full detail: [FEATURES.md](FEATURES.md).
+### Downloads
 
-## One app, five faces
+- **Multi-connection chunked engine** — a 1-byte Range probe, then files 2 MB and larger are split into segments downloaded in parallel (8/16/32/48/60 connections, default 32, changeable in Settings). Falls back to a single connection when the server does not support Range. MEGA always downloads on one connection: the cipher state depends on the byte offset.
+- **Background downloads** — on Android and iOS downloads run in a foreground service with a progress notification. On desktop they run in the app.
+- **History** — every finished download is recorded locally with title, size, and date. The History tab filters All / Running / Done, and running downloads show live progress with a Cancel button.
+- **Duplicate filenames** get a ` (n)` suffix instead of overwriting.
 
-The resolving, downloading, history, and settings logic is shared. Only the shell and widgets change per platform — see `lib/src/ui/` (`platform_style.dart` + `adaptive.dart`).
+### One app, five faces
 
 | Platform | Style | Shell |
 |---|---|---|
-| Android | Material 3 | AppBar + bottom tabs |
-| iOS | Cupertino | Tab bar + navigation bar |
-| macOS | Mac style | Window + left sidebar |
-| Windows | Fluent | NavigationView + left pane |
-| Linux | GTK-adaptive | Ubuntu-orange / Adwaita-grey theme + navigation rail |
+| Android | Liquid Glass (Material 3) | Large title + bottom tabs |
+| iOS | Liquid Glass (Cupertino) | Large title + tab bar |
+| macOS | macOS Tahoe | Window + sidebar (Menu + Platform sections) |
+| Windows | macOS Tahoe (Fluent) | NavigationView + left pane |
+| Linux | macOS Tahoe (GTK-adaptive) | Navigation rail + version footer |
 
-## Build from source
+Full detail: [FEATURES.md](FEATURES.md).
 
-Requires Flutter 3.47.7 (stable) — the same version CI uses.
+## Platform compatibility
+
+| Platform | Minimum | Notes |
+|---|---|---|
+| Android | 7.0 (API 24) | APK includes arm64-v8a, armeabi-v7a, x86_64 |
+| iOS | 15.0 (arm64) | Unsigned IPA — sideload |
+| macOS | 12.0 | Universal (Apple Silicon + Intel) |
+| Windows | 10, 64-bit (x64) | Single installer |
+| Linux | 64-bit (x64) | Debian/Ubuntu `.deb` |
+
+Web is not a supported target.
+
+## Installation
+
+Every push to `main` that passes CI publishes the same five files to a versioned release and to the rolling `latest` release. Download the current release (**v1.3.0**) from the [v1.3.0 release page](https://github.com/bangmujer/finallink/releases/tag/v1.3.0), or the newest build from [releases/latest](https://github.com/bangmujer/finallink/releases/latest).
+
+| Platform | File | How to install |
+|---|---|---|
+| Android | `FinalLink.apk` | Download, allow install from unknown sources, install |
+| iOS | `FinalLink.ipa` | Unsigned — install with a sideloading tool of your choice (AltStore, Sideloadly, TrollStore, …) |
+| macOS | `FinalLink-macos.dmg` | Universal (Apple Silicon + Intel). Open the DMG, drag FinalLink to Applications |
+| Windows | `FinalLink-Windows-Setup.exe` | Single installer (Inno Setup). Run it and follow the wizard |
+| Linux | `FinalLink-linux.deb` | Debian/Ubuntu: `sudo dpkg -i FinalLink-linux.deb` |
+
+Older versions: [all releases](https://github.com/bangmujer/finallink/releases).
+
+## Development
+
+Requires Flutter 3.47.7 (stable) — the same version CI uses — and Dart 3.13.5.
 
 ```sh
 git clone https://github.com/bangmujer/finallink.git
@@ -63,23 +98,14 @@ flutter build windows --release             # Windows
 flutter build linux --release               # Linux
 ```
 
-Full instructions, prerequisites per platform, and how CI builds and releases: [BUILDING.md](BUILDING.md).
-
-## Limitations
-
-- Terabox needs your own `ndus` login cookie; anonymous access is blocked by Terabox.
-- The iOS build is unsigned and must be sideloaded.
-- Some shorteners use JavaScript challenges or CAPTCHAs that plain HTTP hops cannot pass.
-- What each service allows depends on that service and on the Cobalt instance you use.
-
-Full list: [LIMITATIONS.md](LIMITATIONS.md).
+Check changes with `flutter analyze --no-fatal-infos` and `flutter test`. Full prerequisites per platform and how CI builds and releases: [BUILDING.md](BUILDING.md).
 
 ## Privacy & security
 
-- No account, no analytics, no tracking. Download history and settings (including the Terabox cookie and the Cobalt instance) are stored on the device only.
+- No account, no analytics, no tracking, no ads. Download history and settings — including the Terabox cookie and the Cobalt instance — are stored on the device only.
 - Your Terabox cookie is sent to Terabox only. URLs you paste are sent to the Cobalt instance you configured when resolving social links.
 
-Full detail: [PRIVACY.md](PRIVACY.md).
+Full detail: [PRIVACY.md](PRIVACY.md). To report a security issue, see [SECURITY.md](SECURITY.md).
 
 ## Documentation
 
@@ -88,9 +114,15 @@ Full detail: [PRIVACY.md](PRIVACY.md).
 - [CHANGELOG.md](CHANGELOG.md) — version history
 - [LIMITATIONS.md](LIMITATIONS.md) — honest limits
 - [PRIVACY.md](PRIVACY.md) — privacy and security
+- [SECURITY.md](SECURITY.md) — reporting security issues
+- [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) — screenshots to capture
 
-## License & credits
+## License
 
 FinalLink is licensed under the Apache License 2.0 — see [LICENSE](LICENSE).
 
 Built with [Flutter](https://flutter.dev), [Dio](https://pub.dev/packages/dio), [pointycastle](https://pub.dev/packages/pointycastle), [macos_ui](https://pub.dev/packages/macos_ui), [fluent_ui](https://pub.dev/packages/fluent_ui), and the [Cobalt API](https://cobalt.tools). Social downloads are resolved through Cobalt; FinalLink is not affiliated with Cobalt, Terabox, MEGA, Google, Meta, ByteDance, or X.
+
+---
+
+Maintained by Bang Mujer — MJR LABS.
