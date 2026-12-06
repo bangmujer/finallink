@@ -1,4 +1,4 @@
-name: "FinalLink all platforms v1.3.1"
+name: "FinalLink all platforms v1.3.0"
 
 on:
   push:
@@ -151,7 +151,14 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter build windows --release
       - run: choco install innosetup -y
-      - run: iscc windows/installer.iss
+      - name: Build Windows installer (version from pubspec.yaml)
+        shell: bash
+        run: |
+          # Sync installer version with pubspec.yaml — same idiom as the
+          # .deb step and the publish job.
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          sed -i "s/^#define MyAppVersion .*/#define MyAppVersion \"$VERSION\"/" windows/installer.iss
+          iscc windows/installer.iss
       - uses: actions/upload-artifact@v4
         with:
           name: finallink-windows
