@@ -14,11 +14,11 @@ Every green push to `main` publishes the same files to the versioned release and
 
 | Platform | File | Size | How to install |
 |---|---|---|---|
-| Android | [FinalLink.apk](https://github.com/bangmujer/finallink/releases/download/v1.2.0/FinalLink.apk) | ~54.5 MB | Download, allow install from unknown sources, install |
-| iOS | [FinalLink.ipa](https://github.com/bangmujer/finallink/releases/download/v1.2.0/FinalLink.ipa) | ~7.9 MB | Unsigned — install with a sideloading tool of your choice (AltStore, Sideloadly, TrollStore, …) |
-| macOS | [FinalLink-macos.dmg](https://github.com/bangmujer/finallink/releases/download/v1.2.0/FinalLink-macos.dmg) | ~22 MB | Universal (Apple Silicon + Intel). Open the DMG, drag the app to Applications |
-| Windows | [FinalLink-Windows-Setup.exe](https://github.com/bangmujer/finallink/releases/download/v1.2.0/FinalLink-Windows-Setup.exe) | ~10.7 MB | Single installer (Inno Setup). Run it and follow the wizard |
-| Linux | [FinalLink-linux.deb](https://github.com/bangmujer/finallink/releases/download/v1.2.0/FinalLink-linux.deb) | ~8.2 MB | Debian/Ubuntu: `sudo dpkg -i FinalLink-linux.deb` |
+| Android | [FinalLink.apk](https://github.com/bangmujer/finallink/releases/download/v1.3.0/FinalLink.apk) | ~54.5 MB | Download, allow install from unknown sources, install |
+| iOS | [FinalLink.ipa](https://github.com/bangmujer/finallink/releases/download/v1.3.0/FinalLink.ipa) | ~7.9 MB | Unsigned — install with a sideloading tool of your choice (AltStore, Sideloadly, TrollStore, …) |
+| macOS | [FinalLink-macos.dmg](https://github.com/bangmujer/finallink/releases/download/v1.3.0/FinalLink-macos.dmg) | ~22 MB | Universal (Apple Silicon + Intel). Open the DMG, drag the app to Applications |
+| Windows | [FinalLink-Windows-Setup.exe](https://github.com/bangmujer/finallink/releases/download/v1.3.0/FinalLink-Windows-Setup.exe) | ~10.7 MB | Single installer (Inno Setup). Run it and follow the wizard |
+| Linux | [FinalLink-linux.deb](https://github.com/bangmujer/finallink/releases/download/v1.3.0/FinalLink-linux.deb) | ~8.2 MB | Debian/Ubuntu: `sudo dpkg -i FinalLink-linux.deb` |
 
 The rolling build is always at [github.com/bangmujer/finallink/releases/latest](https://github.com/bangmujer/finallink/releases/latest). Versioned releases (for example `v1.2.0`) keep the same files per version — see [CHANGELOG.md](CHANGELOG.md).
 

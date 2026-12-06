@@ -49,21 +49,23 @@ Direct file links (mp4, mp3, pdf, zip, apk, …) download with progress, no reso
 
 ## Settings
 
-- Terabox `ndus` cookie field.
+- Terabox `ndus` cookie field (with a show/hide eye toggle).
 - Cobalt instance address (default `rue-cobalt.xenon.zone`).
 - Download connections: 8 / 16 / 32 / 48 / 60 (default 32).
 
 ## Platform UI
 
-Shared logic, native shell per platform (`lib/src/ui/` — `platform_style.dart` picks the style from the OS, `adaptive.dart` provides the `A*` widgets: `AdaptiveApp`, `AButton`, `ATextField`, `ACard`, `AListTile`, `ASegmented`, `AChip`, `showAppMessage`).
+Two design directions (v1.3.0, picked by Ruslim from 10 mockups): **Liquid Glass on phones, macOS Tahoe on desktop** — light themes everywhere (dark v1.2.x is gone), one system-blue accent, flat white cards with hairlines, no decorative gradients. Shared logic, native shell per platform (`lib/src/ui/` — `platform_style.dart` picks the style from the OS, `adaptive.dart` provides the `A*` widgets: `AdaptiveApp`, `AButton`, `ATextField`, `ACard`, `AListTile`, `ASegmented`, `AChip`, `ASectionTitle`, `AScreenTitle`, `AKbd`, `showAppMessage`).
 
 | Platform | Style | Shell |
 |---|---|---|
-| Android | Material 3 | AppBar + bottom tabs |
-| iOS | Cupertino | Tab bar + navigation bar |
-| macOS | Mac style (`macos_ui`) | Window + left sidebar |
-| Windows | Fluent (`fluent_ui`) | NavigationView + left pane |
-| Linux | GTK-adaptive | Ubuntu-orange seed + Adwaita-grey scaffold, navigation rail |
+| Android | Liquid Glass (Material 3) | Big title + bottom tabs |
+| iOS | Liquid Glass (Cupertino) | Big title + tab bar |
+| macOS | macOS Tahoe (`macos_ui`) | Window + sidebar (Menu + Platform sections) |
+| Windows | macOS Tahoe (Fluent, `fluent_ui`) | NavigationView + left pane |
+| Linux | macOS Tahoe (GTK-adaptive) | Navigation rail + version footer |
+
+History has a Semua / Berjalan / Selesai filter; running downloads show live progress in History too, with a Batal button. The Download tab shows an "N aktif" counter in its title while downloads run.
 
 Linux note: the `yaru` and `adwaita` packages are intentionally not used — both depend on the `material_ui` fork whose `ThemeData` is incompatible with Flutter's `MaterialApp`. The Linux theme is hand-built instead.
 

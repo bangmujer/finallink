@@ -2,6 +2,26 @@
 
 All notable changes to FinalLink. Versions 1.0.0 and 1.1.0 were built and verified locally during development; the first release published on GitHub is **1.2.0**.
 
+## 1.3.0 — 2026-12-07
+
+Redesain UI/UX penuh, dipilih Ruslim dari 10 arah mockup: **Liquid Glass buat HP, macOS Tahoe buat desktop** — keduanya dengan rasa "programmer yang paham desain": tanpa gradien dekoratif, satu aksen biru sistem, komponen native, info padat dan jujur, state nyata (bukan semua sempurna). Tema gelap v1.2.x diganti terang di semua platform.
+
+### Added
+
+- **Liquid Glass (Android + iOS).** Latar abu sistem datar, kartu putih dengan hairline, judul layar besar-tegas, kolom link sebagai hero, tombol "Unduh" teks biru per kandidat, progress bar saat mengunduh, penanda "N aktif" di judul Unduh.
+- **macOS Tahoe (macOS + Windows + Linux).** Sidebar dengan seksi Menu + Platform (Terabox / YouTube / MEGA membuka tab Unduh), footer versi, daftar Riwayat padat ala Finder, pintasan keyboard terlihat (Enter untuk mencari).
+- **Filter Riwayat.** Segmented Semua / Berjalan / Selesai — unduhan yang sedang berjalan kini tampil di Riwayat dengan progress hidup + kecepatan + tombol Batal, bukan hanya di tab Unduh.
+- **Tombol mata di cookie ndus.** Cookie Terabox bisa ditampilkan/disembunyikan di Pengaturan.
+
+### Changed
+
+- Semua tema jadi terang (dulu gelap di kelima platform); kartu tanpa bayangan, chip platform netral kecuali platform hasil resolve (biru).
+- Pesan error memakai latar merah muda terang + teks merah tua (dulu kotak merah gelap).
+
+### Fixed
+
+- **Versi paket .deb kini diambil dari pubspec.yaml.** Sebelumnya hardcode `1.1.0` di workflow, jadi apt tidak mendeteksi upgrade ke versi baru.
+
 ## 1.2.2 — 2026-12-06
 
 YouTube now uses the same extraction as MJR Browser (MDM): raw InnerTube `player` calls as the VISIONOS client (with the watch page's `visitorData` as `X-Goog-Visitor-Id`), ANDROID for the muxed single-file stream, IOS as fallback. The `youtube_explode_dart` library is gone — its `videos.get` threw `VideoUnavailableException` whenever YouTube bot-gated a network, and its manifest fetch took 7–50+ s. The same video now resolves in ~1.5 s with up to 2160p video-only + audio, and the VISIONOS/ANDROID stream URLs were range-tested (HTTP 206 at byte 0, 2,000,000 and 8,000,000).
