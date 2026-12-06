@@ -86,6 +86,10 @@ class _HomePageState extends State<HomePage> {
   String _teraboxNdus = '';
   String _cobaltInstance = defaultCobaltInstance;
   int _connections = 32;
+  // Filter riwayat: 0 Semua, 1 Berjalan, 2 Selesai.
+  int _historyFilter = 0;
+  // Tampilkan cookie ndus sebagai teks (tombol mata di Pengaturan).
+  bool _showNdus = false;
   final _ndusCtrl = TextEditingController();
   final _cobaltCtrl = TextEditingController();
   DateTime? _dlStart;
@@ -115,6 +119,9 @@ class _HomePageState extends State<HomePage> {
     setState(() => _tab = i);
     if (currentStyle == AppStyle.cupertino) _cupertinoTabs.index = i;
   }
+
+  /// Jumlah unduhan yang sedang berjalan (untuk "N aktif" di judul Unduh).
+  int get _activeCount => _downloading.values.where((v) => v).length;
 
   void _initForegroundService() {
     if (!Platform.isAndroid && !Platform.isIOS) return;
@@ -302,9 +309,10 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final style = currentStyle;
     final pages = [_downloadTab(), _historyTab(), _settingsTab()];
-    const titles = ['Unduh', 'Riwayat', 'Pengaturan'];
 
-    // iOS — Cupertino: tab bar bawah + navigation bar ala iPhone.
+    // iOS — Cupertino: tab bar bawah. Tanpa navigation bar: tiap halaman
+    // menggambar judul besarnya sendiri (AScreenTitle) ala mockup
+    // Liquid Glass v2.
     if (style == AppStyle.cupertino) {
       return CupertinoTabScaffold(
         controller: _cupertinoTabs,
@@ -326,36 +334,62 @@ class _HomePageState extends State<HomePage> {
         ),
         tabBuilder: (context, index) => CupertinoTabView(
           builder: (_) => CupertinoPageScaffold(
-            navigationBar: CupertinoNavigationBar(
-              middle: Text(titles[index]),
-            ),
             child: SafeArea(child: pages[index]),
           ),
         ),
       );
     }
 
-    // macOS — gaya Mac: sidebar kiri + jendela (macos_ui).
+    // macOS — gaya Mac: sidebar kiri + jendela (macos_ui), arah Tahoe v2:
+    // seksi Menu + Platform, footer versi.
     if (style == AppStyle.macos) {
       return mac.MacosWindow(
         titleBar: const mac.TitleBar(title: Text('FinalLink')),
         sidebar: mac.Sidebar(
           minWidth: 200,
-          builder: (context, scrollController) => mac.SidebarItems(
-            currentIndex: _tab,
-            onChanged: _goToTab,
-            items: const [
-              mac.SidebarItem(
-                leading: mac.MacosIcon(CupertinoIcons.cloud_download),
-                label: Text('Unduh'),
+          builder: (context, scrollController) => Column(
+            children: [
+              Expanded(
+                child: mac.SidebarItems(
+                  currentIndex: _tab,
+                  // Item 0-2 = tab utama; item 3-5 = platform (ke Unduh).
+                  onChanged: (i) => _goToTab(i < 3 ? i : 0),
+                  items: const [
+                    mac.SidebarItem(label: Text('Menu'), section: true),
+                    mac.SidebarItem(
+                      leading: mac.MacosIcon(CupertinoIcons.cloud_download),
+                      label: Text('Unduh'),
+                    ),
+                    mac.SidebarItem(
+                      leading: mac.MacosIcon(CupertinoIcons.clock),
+                      label: Text('Riwayat'),
+                    ),
+                    mac.SidebarItem(
+                      leading: mac.MacosIcon(CupertinoIcons.settings),
+                      label: Text('Pengaturan'),
+                    ),
+                    mac.SidebarItem(label: Text('Platform'), section: true),
+                    mac.SidebarItem(
+                      leading: mac.MacosIcon(CupertinoIcons.square_grid_2x2),
+                      label: Text('Terabox'),
+                    ),
+                    mac.SidebarItem(
+                      leading: mac.MacosIcon(CupertinoIcons.play),
+                      label: Text('YouTube'),
+                    ),
+                    mac.SidebarItem(
+                      leading: mac.MacosIcon(CupertinoIcons.cloud),
+                      label: Text('MEGA'),
+                    ),
+                  ],
+                ),
               ),
-              mac.SidebarItem(
-                leading: mac.MacosIcon(CupertinoIcons.clock),
-                label: Text('Riwayat'),
-              ),
-              mac.SidebarItem(
-                leading: mac.MacosIcon(CupertinoIcons.settings),
-                label: Text('Pengaturan'),
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: Text(
+                  'FinalLink v1.3.0 · macOS Tahoe',
+                  style: TextStyle(fontSize: 11, color: kMuted),
+                ),
               ),
             ],
           ),
@@ -365,11 +399,12 @@ class _HomePageState extends State<HomePage> {
     }
 
     // Windows — Fluent: NavigationView + panel kiri (fluent_ui).
+    // Item platform (Terabox/YouTube/MEGA) membuka tab Unduh.
     if (style == AppStyle.fluent) {
       return fluent.NavigationView(
         pane: fluent.NavigationPane(
           selected: _tab,
-          onChanged: _goToTab,
+          onChanged: (i) => _goToTab(i < 3 ? i : 0),
           items: [
             fluent.PaneItem(
               icon: const Icon(fluent.FluentIcons.download),
@@ -386,12 +421,28 @@ class _HomePageState extends State<HomePage> {
               title: const Text('Pengaturan'),
               body: pages[2],
             ),
+            fluent.PaneItem(
+              icon: const Icon(fluent.FluentIcons.cloud),
+              title: const Text('Terabox'),
+              body: pages[0],
+            ),
+            fluent.PaneItem(
+              icon: const Icon(fluent.FluentIcons.play),
+              title: const Text('YouTube'),
+              body: pages[0],
+            ),
+            fluent.PaneItem(
+              icon: const Icon(fluent.FluentIcons.cloud_download),
+              title: const Text('MEGA'),
+              body: pages[0],
+            ),
           ],
         ),
       );
     }
 
     // Linux — GTK/adaptif: rail navigasi kiri + konten.
+    // Tujuan platform (Terabox/YouTube/MEGA) membuka tab Unduh.
     if (style == AppStyle.gtk) {
       return Scaffold(
         appBar: AppBar(title: const Text('FinalLink')),
@@ -399,8 +450,15 @@ class _HomePageState extends State<HomePage> {
           children: [
             NavigationRail(
               selectedIndex: _tab,
-              onDestinationSelected: _goToTab,
+              onDestinationSelected: (i) => _goToTab(i < 3 ? i : 0),
               labelType: NavigationRailLabelType.all,
+              trailing: const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'v1.3.0',
+                  style: TextStyle(fontSize: 11, color: kMuted),
+                ),
+              ),
               destinations: const [
                 NavigationRailDestination(
                   icon: Icon(Icons.download),
@@ -414,6 +472,18 @@ class _HomePageState extends State<HomePage> {
                   icon: Icon(Icons.settings),
                   label: Text('Pengaturan'),
                 ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.grid_view),
+                  label: Text('Terabox'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.play_arrow),
+                  label: Text('YouTube'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.cloud),
+                  label: Text('MEGA'),
+                ),
               ],
             ),
             const VerticalDivider(width: 1),
@@ -423,10 +493,10 @@ class _HomePageState extends State<HomePage> {
       );
     }
 
-    // Android — Material 3: app bar + tab bawah.
+    // Android — Material 3: tab bawah (tanpa app bar — judul besar ada di
+    // tiap halaman, ala mockup Liquid Glass v2).
     return Scaffold(
-      appBar: AppBar(title: const Text('FinalLink'), centerTitle: true),
-      body: pages[_tab],
+      body: SafeArea(child: pages[_tab]),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _tab,
         onTap: _goToTab,
@@ -449,11 +519,13 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _downloadTab() {
+    final active = _activeCount;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const AMutedText(
-          'Tempel link apa saja — FinalLink akan cari link finalnya, lalu ambil medianya.',
+        AScreenTitle(
+          'Unduh',
+          trailing: active > 0 ? '$active aktif' : null,
         ),
         const SizedBox(height: 12),
         ATextField(
@@ -466,6 +538,22 @@ class _HomePageState extends State<HomePage> {
             tooltip: 'Tempel',
           ),
         ),
+        const SizedBox(height: 8),
+        // Petunjuk pintasan: Enter memang memicu pencarian (onSubmitted),
+        // tempel sistem memang ada — bukan hiasan. Pintasan tempel hanya
+        // ditampilkan di desktop (⌘V di Mac, Ctrl+V di Windows/Linux);
+        // di HP tempel lewat tombol tempel.
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const AMutedText('Tempel link apa saja. Tekan '),
+            if (isDesktopStyle)
+              AKbd(Platform.isMacOS ? '⌘V' : 'Ctrl+V'),
+            if (isDesktopStyle) const AMutedText(' atau '),
+            const AKbd('Enter'),
+            const AMutedText(' untuk mencari link finalnya.'),
+          ],
+        ),
         const SizedBox(height: 12),
         AButton.primary(
           label: _busy ? 'Mencari…' : 'Cari link final',
@@ -473,6 +561,8 @@ class _HomePageState extends State<HomePage> {
           busy: _busy,
           onPressed: _busy ? null : _resolve,
         ),
+        const SizedBox(height: 16),
+        const ASectionTitle('Platform'),
         const SizedBox(height: 8),
         const Wrap(
           spacing: 6,
@@ -498,12 +588,16 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 16),
           Container(
             decoration: BoxDecoration(
-              color: Colors.red.shade900,
+              color: const Color(0xFFFDECEA),
+              border: Border.all(color: kHairline),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: Text(_error!),
+              child: Text(
+                _error!,
+                style: const TextStyle(color: Color(0xFF8C1D18)),
+              ),
             ),
           ),
         ],
@@ -524,7 +618,7 @@ class _HomePageState extends State<HomePage> {
           children: [
             Row(
               children: [
-                AChip(label: platformLabel(r.platform)),
+                AChip(label: platformLabel(r.platform), selected: true),
                 const SizedBox(width: 8),
                 if (r.chain.length > 1)
                   AChip(label: '${r.chain.length - 1} lompatan'),
@@ -557,18 +651,15 @@ class _HomePageState extends State<HomePage> {
             ),
             if (r.note != null) ...[
               const SizedBox(height: 4),
-              Text(r.note!, style: const TextStyle(color: Colors.amber)),
+              Text(r.note!, style: const TextStyle(color: kStatusAmber)),
             ],
             if (r.candidates.isNotEmpty) ...[
               Container(
                 height: 1,
-                color: Colors.white24,
+                color: kHairline,
                 margin: const EdgeInsets.symmetric(vertical: 8),
               ),
-              const Text(
-                'Bisa diunduh:',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
+              const ASectionTitle('Bisa diunduh'),
               const SizedBox(height: 8),
               for (var i = 0; i < r.candidates.length; i++)
                 _candidateTile(i, r.candidates[i]),
@@ -587,73 +678,220 @@ class _HomePageState extends State<HomePage> {
   Widget _candidateTile(int i, Candidate c) {
     final busy = _downloading[i] == true;
     final p = _progress[i] ?? 0;
-    return ACard(
-      child: AListTile(
-        title: Text(c.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-        subtitle: Text(
-          '${c.quality} · ${c.ext.toUpperCase()}'
-          '${c.size > 0 ? ' · ${formatBytes(c.size)}' : ''}'
-          '${busy ? ' · ${(p * 100).toStringAsFixed(0)}% · $_speed' : ''}',
-        ),
-        trailing: busy
-            ? AIconButton(
-                icon: Icons.cancel,
-                onPressed: () => _cancelToken?.cancel(),
-              )
-            : AIconButton(
-                icon: Icons.download,
-                onPressed: () => _download(i, c),
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: ACard(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          c.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${c.quality} · ${c.ext.toUpperCase()}'
+                          '${c.size > 0 ? ' · ${formatBytes(c.size)}' : ''}'
+                          '${busy ? ' · ${(p * 100).toStringAsFixed(0)}% · $_speed' : ''}',
+                          style: const TextStyle(color: kMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (busy)
+                    AButton.text(
+                      label: 'Batal',
+                      onPressed: () => _cancelToken?.cancel(),
+                    )
+                  else
+                    AButton.text(
+                      label: 'Unduh',
+                      onPressed: () => _download(i, c),
+                    ),
+                ],
               ),
+              if (busy) ...[
+                const SizedBox(height: 8),
+                LinearProgressIndicator(
+                  value: p,
+                  color: kAccent,
+                  backgroundColor: const Color(0x1F000000),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _historyTab() {
-    if (_history.isEmpty) {
-      return const Center(child: Text('Belum ada unduhan.'));
+    // Unduhan yang sedang berjalan (dari state unduhan aktif, bukan dari
+    // riwayat tersimpan yang hanya berisi unduhan selesai).
+    final activeEntries = <int>[];
+    if (_result != null) {
+      for (final entry in _downloading.entries) {
+        if (entry.value) activeEntries.add(entry.key);
+      }
     }
-    return ListView.builder(
-      padding: const EdgeInsets.all(8),
-      itemCount: _history.length,
-      itemBuilder: (context, i) {
-        final h = _history[i];
-        final exists = File(h.path).existsSync();
-        return ACard(
-          child: AListTile(
-            title: Text(h.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text(
-              '${h.platform} · ${formatBytes(h.size)} · '
-              '${h.date.day}/${h.date.month}/${h.date.year} '
-              '${h.date.hour}:${h.date.minute.toString().padLeft(2, '0')}'
-              '${exists ? '' : ' · file sudah dihapus'}',
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AIconButton(
-                  icon: Icons.share,
-                  onPressed: exists
-                      ? () => Share.shareXFiles([XFile(h.path)])
-                      : null,
-                ),
-                AIconButton(
-                  icon: Icons.delete,
-                  onPressed: () async {
-                    final items = List.of(_history)..removeAt(i);
-                    if (exists) {
-                      try {
-                        await File(h.path).delete();
-                      } catch (_) {}
-                    }
-                    await saveHistory(items);
-                    await _reloadHistory();
-                  },
-                ),
-              ],
-            ),
+    final showActive = _historyFilter != 2 && activeEntries.isNotEmpty;
+    final showDone = _historyFilter != 1;
+    if (_history.isEmpty && activeEntries.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: const [
+          AScreenTitle('Riwayat'),
+          SizedBox(height: 24),
+          Center(child: Text('Belum ada unduhan.')),
+        ],
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const AScreenTitle('Riwayat'),
+        const SizedBox(height: 12),
+        ASegmented<int>(
+          segments: const [(0, 'Semua'), (1, 'Berjalan'), (2, 'Selesai')],
+          selected: _historyFilter,
+          onChanged: (v) => setState(() => _historyFilter = v),
+        ),
+        const SizedBox(height: 8),
+        // Ringkasan dari data nyata (bukan angka contoh).
+        AMutedText(
+          '${_history.length + activeEntries.length} item · '
+          '${activeEntries.length} berjalan · '
+          '${_history.length} selesai · '
+          'total ${formatBytes(_history.fold<int>(0, (s, h) => s + h.size))}',
+        ),
+        if (showActive) ...[
+          const SizedBox(height: 16),
+          const ASectionTitle('Sedang berjalan'),
+          for (final i in activeEntries) _activeTile(i),
+        ],
+        if (showDone && _history.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          const ASectionTitle('Selesai'),
+          const SizedBox(height: 8),
+          for (var i = 0; i < _history.length; i++) _historyTile(i),
+        ],
+        if (_historyFilter == 1 && activeEntries.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 24),
+            child: Center(child: Text('Tidak ada unduhan berjalan.')),
           ),
-        );
-      },
+        if (_historyFilter == 2 &&
+            _history.isEmpty &&
+            activeEntries.isNotEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 24),
+            child: Center(child: Text('Belum ada unduhan selesai.')),
+          ),
+      ],
+    );
+  }
+
+  /// Kartu unduhan yang sedang berjalan (progress hidup + Batal).
+  Widget _activeTile(int i) {
+    final c = _result!.candidates[i];
+    final p = _progress[i] ?? 0;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: ACard(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      c.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  AButton.text(
+                    label: 'Batal',
+                    onPressed: () => _cancelToken?.cancel(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${platformLabel(_result!.platform)} · '
+                '${c.size > 0 ? '${formatBytes((c.size * p).round())} / ${formatBytes(c.size)} · ' : ''}'
+                '${(p * 100).toStringAsFixed(0)}% · $_speed',
+                style: const TextStyle(color: kMuted),
+              ),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                value: p,
+                color: kAccent,
+                backgroundColor: const Color(0x1F000000),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Satu baris riwayat selesai (Bagikan + Hapus).
+  Widget _historyTile(int i) {
+    final h = _history[i];
+    final exists = File(h.path).existsSync();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ACard(
+        child: AListTile(
+          title: Text(h.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(
+            '${h.platform} · ${formatBytes(h.size)} · '
+            '${h.date.day}/${h.date.month}/${h.date.year} '
+            '${h.date.hour}:${h.date.minute.toString().padLeft(2, '0')}'
+            '${exists ? '' : ' · file sudah dihapus'}',
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AIconButton(
+                icon: Icons.share,
+                onPressed: exists
+                    ? () => Share.shareXFiles([XFile(h.path)])
+                    : null,
+              ),
+              AIconButton(
+                icon: Icons.delete,
+                onPressed: () async {
+                  final items = List.of(_history)..removeAt(i);
+                  if (exists) {
+                    try {
+                      await File(h.path).delete();
+                    } catch (_) {}
+                  }
+                  await saveHistory(items);
+                  await _reloadHistory();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -661,6 +899,8 @@ class _HomePageState extends State<HomePage> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        const AScreenTitle('Pengaturan'),
+        const SizedBox(height: 16),
         const ASectionTitle('Kecepatan unduhan'),
         const SizedBox(height: 6),
         const AMutedText(
@@ -682,27 +922,54 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 16),
         const ASectionTitle('Terabox'),
-        const SizedBox(height: 6),
-        const AMutedText(
-          'Terabox menolak daftar file tanpa login. Isi cookie ndus dari '
-          'browser yang sudah login Terabox (sekali saja, tersimpan di HP).',
-        ),
         const SizedBox(height: 8),
-        ATextField(
-          controller: _ndusCtrl,
-          hint: 'Cookie ndus…',
-          obscure: true,
+        ACard(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const AMutedText(
+                  'Terabox menolak daftar file tanpa login. Isi cookie ndus dari '
+                  'browser yang sudah login Terabox (sekali saja, tersimpan di HP).',
+                ),
+                const SizedBox(height: 8),
+                ATextField(
+                  controller: _ndusCtrl,
+                  hint: 'Cookie ndus…',
+                  obscure: !_showNdus,
+                  suffix: AIconButton(
+                    icon: _showNdus ? Icons.visibility_off : Icons.visibility,
+                    onPressed: () => setState(() => _showNdus = !_showNdus),
+                    tooltip: _showNdus ? 'Sembunyikan' : 'Lihat',
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 16),
-        const ASectionTitle('Cobalt (Facebook / Instagram / Threads / X / TikTok)'),
-        const SizedBox(height: 6),
-        const AMutedText(
-          'Server pengambil media. Biarkan bawaan kecuali server itu mati.',
+        const ASectionTitle(
+          'Cobalt (Facebook / Instagram / Threads / X / TikTok)',
         ),
         const SizedBox(height: 8),
-        ATextField(
-          controller: _cobaltCtrl,
-          hint: defaultCobaltInstance,
+        ACard(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const AMutedText(
+                  'Server pengambil media. Biarkan bawaan kecuali server itu mati.',
+                ),
+                const SizedBox(height: 8),
+                ATextField(
+                  controller: _cobaltCtrl,
+                  hint: defaultCobaltInstance,
+                ),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 16),
         AButton.primary(
@@ -712,7 +979,7 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 24),
         const Text(
-          'FinalLink v1.2.0 — Android · iOS · macOS · Windows · Linux.',
+          'FinalLink v1.3.0 — Android · iOS · macOS · Windows · Linux.',
         ),
       ],
     );
