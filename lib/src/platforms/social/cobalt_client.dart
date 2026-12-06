@@ -4,17 +4,59 @@ import 'package:dio/dio.dart';
 
 const _scheme = 'http' + 's://';
 
-String _cobaltHost(String instance) => instance;
+/// Default instance: the official api.cobalt.tools now requires a JWT
+/// (error.api.auth.jwt.missing), so it can no longer be the default.
+/// This community instance answered properly in testing (Dec 2026).
+const defaultCobaltInstance = 'rue-cobalt.xenon.zone';
+
+/// Fallback instances, tried in order after the user's configured one.
+/// Community instances come and go; trying several keeps social
+/// downloads working when one instance dies or starts requiring auth.
+const cobaltFallbackInstances = <String>[
+  'rue-cobalt.xenon.zone',
+  'cobaltapi.squair.xyz',
+  'cobalt-api.kwiatekmiki.com',
+  'api.cobalt.blackcat.sweeux.org',
+  'cobalt.catterall.sh',
+  'api.cobalt.tools',
+];
 
 /// Generic extractor for social / video hosts, via the open Cobalt API.
 /// One POST returns a direct media link (or a picker list).
+///
+/// Every attempt has timeouts: without them a stalled instance hangs
+/// the search button forever (no result, no error).
 class CobaltClient {
-  CobaltClient([this.instance = 'api.cobalt.tools']);
+  CobaltClient([this.instance = defaultCobaltInstance]);
   final String instance;
 
   Future<List<CobaltResult>> resolve(String url) async {
-    final dio = Dio();
-    final endpoint = _scheme + _cobaltHost(instance) + '/';
+    final tried = <String>[];
+    for (final host in [instance, ...cobaltFallbackInstances]) {
+      if (tried.contains(host)) continue;
+      tried.add(host);
+      try {
+        return await _resolveOn(host, url);
+      } catch (e) {
+        // Keep the last error; try the next instance.
+        _lastError = e;
+        continue;
+      }
+    }
+    throw _lastError ??
+        Exception('Tidak ada media yang bisa diambil dari link ini.');
+  }
+
+  Object? _lastError;
+
+  Future<List<CobaltResult>> _resolveOn(String host, String url) async {
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 12),
+        receiveTimeout: const Duration(seconds: 20),
+      ),
+    );
+    final endpoint = _scheme + host + '/';
     final resp = await dio.post(
       endpoint,
       data: jsonEncode({
