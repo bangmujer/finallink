@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 
+import '../../core/debug_log.dart';
+
 const _scheme = 'http' + 's://';
 const _ua =
     'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) '
@@ -54,6 +56,11 @@ Future<String> googleDriveDirect(Uri uri) async {
           .timeout(const Duration(seconds: 15));
       final loc = resp.headers.value('location');
       final type = resp.headers.contentType?.mimeType ?? '';
+      dlog(
+        '[drive] percobaan $attempt: HTTP ${resp.statusCode}, '
+        'location: ${loc != null && loc.isNotEmpty ? 'ada' : 'tidak ada'}, '
+        'tipe: ${type.isEmpty ? '(kosong)' : type}',
+      );
       if (loc != null && loc.isNotEmpty) {
         url = Uri.parse(url).resolve(loc).toString();
         // A redirect to the content host is the final link.
@@ -87,6 +94,9 @@ Future<String> googleDriveDirect(Uri uri) async {
       return url;
     }
     return url;
+  } catch (e) {
+    dlog('[drive] gagal: ${netErr(e)}');
+    rethrow;
   } finally {
     client.close(force: true);
   }
@@ -102,7 +112,14 @@ Future<String> mediafireDirect(Uri uri) async {
       receiveTimeout: const Duration(seconds: 20),
     ),
   );
-  final resp = await dio.getUri(uri);
+  Response resp;
+  try {
+    resp = await dio.getUri(uri);
+    dlog('[mediafire] GET ${resp.statusCode}');
+  } catch (e) {
+    dlog('[mediafire] GET gagal: ${netErr(e)}');
+    rethrow;
+  }
   final body = resp.data is String
       ? resp.data as String
       : resp.data.toString();
@@ -141,7 +158,14 @@ Future<PixeldrainInfo> pixeldrainInfo(Uri uri) async {
       receiveTimeout: const Duration(seconds: 20),
     ),
   );
-  final resp = await dio.get(_scheme + host + '/api/file/' + id + '/info');
+  Response resp;
+  try {
+    resp = await dio.get(_scheme + host + '/api/file/' + id + '/info');
+    dlog('[pixeldrain] GET ${resp.statusCode}');
+  } catch (e) {
+    dlog('[pixeldrain] GET gagal: ${netErr(e)}');
+    rethrow;
+  }
   final data = resp.data is Map
       ? resp.data as Map
       : jsonDecode(resp.data.toString()) as Map;
@@ -178,14 +202,22 @@ Future<List<GofileFile>> gofileFiles(Uri uri) async {
       receiveTimeout: const Duration(seconds: 20),
     ),
   );
-  final acc = await dio.post(
-    _scheme + host + '/accounts',
-    data: {},
-  );
+  Response acc;
+  try {
+    acc = await dio.post(
+      _scheme + host + '/accounts',
+      data: {},
+    );
+    dlog('[gofile] akun HTTP ${acc.statusCode}');
+  } catch (e) {
+    dlog('[gofile] akun gagal: ${netErr(e)}');
+    rethrow;
+  }
   final accData = acc.data is Map
       ? acc.data as Map
       : jsonDecode(acc.data.toString()) as Map;
   final token = accData['data']?['token']?.toString() ?? '';
+  dlog('[gofile] token: ${token.isEmpty ? 'tidak ada' : 'ada'}');
   if (token.isEmpty) {
     throw Exception('GoFile menolak (tidak dapat token tamu).');
   }
@@ -198,6 +230,7 @@ Future<List<GofileFile>> gofileFiles(Uri uri) async {
         token +
         '&wt=4fd6sg89d7s6',
   );
+  dlog('[gofile] contents HTTP ${res.statusCode}');
   final data = res.data is Map
       ? res.data as Map
       : jsonDecode(res.data.toString()) as Map;
