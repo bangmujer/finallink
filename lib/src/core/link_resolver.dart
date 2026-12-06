@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -48,10 +49,14 @@ class ResolveResult {
 }
 
 /// Follow redirects by hand (max 12 hops) and return the final address.
+///
+/// Every hop has a timeout: without one a stalled host hangs the
+/// search button forever (no result, no error).
 Future<(String, List<String>)> resolveShortLink(String url) async {
   final chain = <String>[url];
   var current = url;
   final client = HttpClient();
+  client.connectionTimeout = const Duration(seconds: 10);
   client.userAgent =
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) '
       'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 '
@@ -59,12 +64,19 @@ Future<(String, List<String>)> resolveShortLink(String url) async {
   try {
     for (var i = 0; i < 12; i++) {
       final uri = Uri.parse(current);
-      final req = await client.getUrl(uri);
+      final req = await client
+          .getUrl(uri)
+          .timeout(const Duration(seconds: 15));
       req.followRedirects = false;
-      final resp = await req.close();
+      final resp = await req
+          .close()
+          .timeout(const Duration(seconds: 15));
       final loc = resp.headers.value('location');
       // Drain so the connection can close cleanly.
-      await resp.drain<List<int>>([]);
+      await resp.drain<List<int>>([]).timeout(
+        const Duration(seconds: 5),
+        onTimeout: () => <int>[],
+      );
       if (loc == null || loc.isEmpty) break;
       final next = uri.resolve(loc).toString();
       if (next == current) break;
@@ -82,7 +94,7 @@ Future<(String, List<String>)> resolveShortLink(String url) async {
 Future<ResolveResult> resolveLink(
   String raw, {
   String? teraboxNdus,
-  String cobaltInstance = 'api.cobalt.tools',
+  String cobaltInstance = defaultCobaltInstance,
 }) async {
   final original = normalizeUrl(raw);
   final detected = detectPlatform(Uri.parse(original));
@@ -337,7 +349,12 @@ Future<ResolveResult> resolveLink(
       // After resolving, if the final address is a media/file page,
       // offer it as a direct download; otherwise hand back the link.
       try {
-        final dio = Dio();
+        final dio = Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 15),
+          ),
+        );
         final head = await dio.head(
           finalUrl,
           options: Options(
