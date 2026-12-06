@@ -2,6 +2,20 @@
 
 All notable changes to FinalLink. Versions 1.0.0 and 1.1.0 were built and verified locally during development; the first release published on GitHub is **1.2.0**.
 
+## 1.3.2 — 2026-12-07
+
+Debug semua platform: log v1.3.1 dari HP Ruslim membuktikan tombol bekerja (ketukan sampai ke kode), tapi **semua request YouTube gagal di level koneksi dalam <1 detik** (ketiga player POST + watch page: DioException) — bukan timeout, bukan HTTP 403 — dan Terabox pun error. Artinya masalahnya kemungkinan di jaringan/akses internet app-nya, bukan di YouTube saja.
+
+### Added
+
+- **Log debug untuk SEMUA platform.** Terabox (WAP → shorturlinfo → download → HEAD, per langkah dengan status HTTP + durasi), MEGA, Cobalt (tiap instance dicoba satu per satu), Google Drive, MediaFire, PixelDrain, GoFile, dan shortlink (tiap hop) — semuanya mencatat status + durasi atau detail kegagalan.
+- **Detail error jaringan (`netErr`).** Dulu kegagalan cuma tercatat "DioException"; sekarang jenisnya dicatat (connectionError vs timeout vs badCertificate vs badResponse) + pesan + error aslinya (mis. `SocketException: Failed host lookup` vs `Network is unreachable`) — supaya ketahuan apakah ini DNS, data seluler per-app mati, atau blokir carrier.
+- **Tombol "Tes koneksi" (Pengaturan → Log debug).** Tiga probe cepat: `connectivitycheck.gstatic.com/generate_204` (internet umum), `youtube.com` (khusus YouTube), instance Cobalt (jalur sosial). Kalau probe pertama gagal, app tidak bisa keluar internet sama sekali.
+
+### Fixed
+
+- **Keyboard kini menutup sendiri begitu pencarian selesai**, supaya hasil / pesan error langsung terlihat. Di v1.3.0 error-nya ada tapi ketutup keyboard, makanya kelihatan seperti tombol tidak merespons.
+
 ## 1.3.1 — 2026-12-07
 
 Build debug: tombol "Cari link final" tidak merespons saat Ruslim mengetes link YouTube di iPhone (v1.3.0) — link sudah tertempel, tombol tetap "Cari link final", tanpa hasil dan tanpa pesan error.

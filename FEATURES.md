@@ -52,7 +52,7 @@ Direct file links (mp4, mp3, pdf, zip, apk, …) download with progress, no reso
 - Terabox `ndus` cookie field (with a show/hide eye toggle).
 - Cobalt instance address (default `rue-cobalt.xenon.zone`).
 - Download connections: 8 / 16 / 32 / 48 / 60 (default 32).
-- **Debug log (v1.3.1).** Settings → Log debug: step-by-step record of every search (button tap, parsed URL, detected platform, each YouTube request with HTTP status + duration, candidate count, full error with type). In-memory only, cleared when the app closes; Copy log + Clear buttons.
+- **Debug log (v1.3.1, diperluas v1.3.2 ke semua platform).** Pengaturan → Log debug: step-by-step record of every search (button tap, parsed URL, detected platform, each YouTube request with HTTP status + duration, candidate count, full error with type) — v1.3.2 adds Terabox, MEGA, Cobalt (per instance), Drive, MediaFire, PixelDrain, GoFile, shortlink hops, network-error detail (`netErr`: DioException type + message + underlying SocketException), and a "Tes koneksi" button (3 probes: Google generate_204, youtube.com, Cobalt instance). In-memory only, cleared when the app closes; Copy log + Clear buttons.
 
 ## Platform UI
 
