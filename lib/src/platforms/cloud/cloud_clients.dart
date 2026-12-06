@@ -41,12 +41,17 @@ Future<String> googleDriveDirect(Uri uri) async {
   var url =
       _scheme + host + '/uc?export=download&id=' + Uri.encodeComponent(id);
   final client = HttpClient();
+  client.connectionTimeout = const Duration(seconds: 10);
   client.userAgent = _ua;
   try {
     for (var attempt = 0; attempt < 3; attempt++) {
-      final req = await client.getUrl(Uri.parse(url));
+      final req = await client
+          .getUrl(Uri.parse(url))
+          .timeout(const Duration(seconds: 15));
       req.followRedirects = false;
-      final resp = await req.close();
+      final resp = await req
+          .close()
+          .timeout(const Duration(seconds: 15));
       final loc = resp.headers.value('location');
       final type = resp.headers.contentType?.mimeType ?? '';
       if (loc != null && loc.isNotEmpty) {
@@ -90,7 +95,12 @@ Future<String> googleDriveDirect(Uri uri) async {
 /// MediaFire share page -> the real download button link (best effort).
 Future<String> mediafireDirect(Uri uri) async {
   final dio = Dio(
-    BaseOptions(headers: {'User-Agent': _ua}, validateStatus: (_) => true),
+    BaseOptions(
+      headers: {'User-Agent': _ua},
+      validateStatus: (_) => true,
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 20),
+    ),
   );
   final resp = await dio.getUri(uri);
   final body = resp.data is String
@@ -124,7 +134,12 @@ Future<PixeldrainInfo> pixeldrainInfo(Uri uri) async {
   final id = segs.last;
   final host = _join(['pixeldrain', 'com']);
   final dio = Dio(
-    BaseOptions(headers: {'User-Agent': _ua}, validateStatus: (_) => true),
+    BaseOptions(
+      headers: {'User-Agent': _ua},
+      validateStatus: (_) => true,
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 20),
+    ),
   );
   final resp = await dio.get(_scheme + host + '/api/file/' + id + '/info');
   final data = resp.data is Map
@@ -156,7 +171,12 @@ Future<List<GofileFile>> gofileFiles(Uri uri) async {
   final contentId = segs.last;
   final host = _join(['api', 'gofile', 'io']);
   final dio = Dio(
-    BaseOptions(headers: {'User-Agent': _ua}, validateStatus: (_) => true),
+    BaseOptions(
+      headers: {'User-Agent': _ua},
+      validateStatus: (_) => true,
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 20),
+    ),
   );
   final acc = await dio.post(
     _scheme + host + '/accounts',
