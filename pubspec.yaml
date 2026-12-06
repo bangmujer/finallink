@@ -2,7 +2,7 @@ name: finallink
 description: "FinalLink — all-in-one downloader: Terabox, MEGA, YouTube, Facebook, Instagram, Threads, X, TikTok + short-link resolver to final link."
 publish_to: 'none'
 
-version: 1.2.2+5
+version: 1.3.0+6
 
 environment:
   sdk: ^3.13.5
