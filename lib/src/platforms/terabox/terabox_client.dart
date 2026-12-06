@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../../core/debug_log.dart';
+
 const _scheme = 'http' + 's://';
 
 String _apiHost(String shareHost) {
@@ -70,6 +72,30 @@ class TeraboxClient {
     };
   }
 
+  /// GET dengan log: status HTTP + durasi, atau detail kegagalan
+  /// (jenis DioException + pesan + error asli) lalu lempar ulang.
+  Future<Response> _get(
+    String tag,
+    String url,
+    Map<String, String> headers,
+  ) async {
+    final t = DateTime.now();
+    try {
+      final r = await _dio.get(
+        url,
+        options: Options(headers: headers),
+      );
+      dlog(
+        '[terabox] $tag HTTP ${r.statusCode} '
+        '(${DateTime.now().difference(t).inMilliseconds}ms)',
+      );
+      return r;
+    } catch (e) {
+      dlog('[terabox] $tag gagal: ${netErr(e)}');
+      rethrow;
+    }
+  }
+
   /// Resolve a share link into downloadable files with direct links.
   /// Mirrors the flow proven in MDM: WAP page (jsToken) ->
   /// shorturlinfo -> share/download -> dlink -> HEAD -> final URL.
@@ -79,11 +105,13 @@ class TeraboxClient {
     final apiHost = _apiHost(shareUri.host.toLowerCase());
     final base = _scheme + apiHost;
     final referer = base + '/s/' + surl;
+    dlog('[terabox] surl=$surl host=$apiHost');
 
     // 1. WAP page: fresh jsToken + session cookies.
-    final wap = await _dio.get(
+    final wap = await _get(
+      'WAP',
       base + '/wap/share/filelist?surl=' + Uri.encodeComponent(surl),
-      options: Options(headers: {'Referer': referer}),
+      {'Referer': referer},
     );
     _storeCookies(wap);
     var jsToken = '';
@@ -92,9 +120,11 @@ class TeraboxClient {
           .firstMatch(wap.data as String);
       if (m != null) jsToken = m.group(1)!;
     }
+    dlog('[terabox] jsToken: ${jsToken.isEmpty ? 'tidak ada' : 'ada'}');
 
     // 2. shorturlinfo: root file list of the share.
-    final info = await _dio.get(
+    final info = await _get(
+      'shorturlinfo',
       base +
           '/api/shorturlinfo?app_id=250528&shorturl=' +
           Uri.encodeComponent(surl) +
@@ -102,10 +132,11 @@ class TeraboxClient {
           (jsToken.isNotEmpty
               ? '&jsToken=' + Uri.encodeComponent(jsToken)
               : ''),
-      options: Options(headers: _headers(referer)),
+      _headers(referer),
     );
     _storeCookies(info);
     final infoJson = _asMap(info.data);
+    dlog('[terabox] shorturlinfo errno=${infoJson['errno']}');
     if ((infoJson['errno'] as num?) != 0) {
       throw Exception(
         'Terabox menolak (errno ${infoJson['errno']}). '
@@ -134,14 +165,15 @@ class TeraboxClient {
     final apiHost = _apiHost(shareUri.host.toLowerCase());
     final base = _scheme + apiHost;
     final referer = base + '/s/' + surl;
-    final resp = await _dio.get(
+    final resp = await _get(
+      'download',
       base +
           '/share/download?app_id=250528&surl=' +
           Uri.encodeComponent(surl) +
           '&fid_list=[' +
           file.fsId.toString() +
           ']',
-      options: Options(headers: _headers(referer)),
+      _headers(referer),
     );
     final json = _asMap(resp.data);
     String? dlink;
@@ -156,6 +188,7 @@ class TeraboxClient {
     if (dlink == null || dlink.isEmpty) {
       throw Exception('Terabox tidak memberi link unduhan.');
     }
+    dlog('[terabox] dlink: ada');
     // HEAD without following redirects: Location is the final link.
     final head = await _dio.head(
       dlink,
@@ -166,6 +199,7 @@ class TeraboxClient {
       ),
     );
     final loc = head.headers.value('location');
+    dlog('[terabox] HEAD ${head.statusCode}, location: ${loc != null && loc.isNotEmpty ? 'ada' : 'tidak ada'}');
     if (loc != null && loc.isNotEmpty) return loc;
     return dlink;
   }
