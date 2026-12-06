@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../../core/debug_log.dart';
+
 const _scheme = 'http' + 's://';
 
 /// Default instance: the official api.cobalt.tools now requires a JWT
@@ -36,9 +38,13 @@ class CobaltClient {
       if (tried.contains(host)) continue;
       tried.add(host);
       try {
-        return await _resolveOn(host, url);
+        dlog('[cobalt] coba $host...');
+        final r = await _resolveOn(host, url);
+        dlog('[cobalt] $host OK: ${r.length} hasil');
+        return r;
       } catch (e) {
         // Keep the last error; try the next instance.
+        dlog('[cobalt] $host gagal: ${netErr(e)}');
         _lastError = e;
         continue;
       }
@@ -77,6 +83,7 @@ class CobaltClient {
         ? resp.data as Map
         : jsonDecode(resp.data.toString()) as Map;
     final status = data['status']?.toString() ?? '';
+    dlog('[cobalt] $host HTTP ${resp.statusCode}, status=$status');
     if (status == 'error') {
       throw Exception(
         (data['error']?['code'] ?? data['text'] ?? 'gagal').toString(),
