@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../../core/debug_log.dart';
+
 class YoutubeCandidate {
   YoutubeCandidate(this.title, this.quality, this.ext, this.url, this.size);
   final String title;
@@ -59,6 +61,7 @@ class YoutubeClient {
     if (videoId == null) {
       throw Exception('Link YouTube tidak dikenali (id video hilang).');
     }
+    dlog('[youtube] videoId: $videoId');
     final dio = Dio(
       BaseOptions(
         connectTimeout: const Duration(seconds: 15),
@@ -67,6 +70,7 @@ class YoutubeClient {
       ),
     );
     final visitorData = await _visitorData(videoId, dio);
+    dlog('[youtube] visitorData: ${visitorData == null ? 'tidak ada' : 'ada'}');
 
     // VISIONOS + ANDROID in parallel; IOS only if VISIONOS is empty.
     final results = await Future.wait([
@@ -164,11 +168,13 @@ class YoutubeClient {
     }
 
     if (out.isEmpty) {
+      dlog('[youtube] TIDAK ADA kandidat — throw');
       throw Exception(
         'Video YouTube tidak bisa dibuka (video tidak tersedia, privat, '
         'atau YouTube menolak permintaan ini). Coba lagi nanti.',
       );
     }
+    dlog('[youtube] ${out.length} kandidat, judul: $title');
     return out;
   }
 
@@ -278,18 +284,38 @@ class YoutubeClient {
             'videoId': videoId,
           };
       }
+      final started = DateTime.now();
       final resp = await dio.post(
         'https://$_playerHost/youtubei/v1/player',
         queryParameters: query,
         data: jsonEncode(body),
         options: Options(headers: headers),
       );
-      if (resp.statusCode != 200) return {};
+      final ms = DateTime.now().difference(started).inMilliseconds;
+      if (resp.statusCode != 200) {
+        dlog('[youtube] ${client.name} POST HTTP ${resp.statusCode} (${ms}ms)');
+        return {};
+      }
       final data = resp.data;
-      if (data is Map<String, dynamic>) return data;
-      if (data is Map) return Map<String, dynamic>.from(data);
+      if (data is Map<String, dynamic>) {
+        dlog(
+          '[youtube] ${client.name} POST 200 (${ms}ms), format: '
+          '${_hasUsableFormat(data) ? 'ada' : 'kosong'}',
+        );
+        return data;
+      }
+      if (data is Map) {
+        final m = Map<String, dynamic>.from(data);
+        dlog(
+          '[youtube] ${client.name} POST 200 (${ms}ms), format: '
+          '${_hasUsableFormat(m) ? 'ada' : 'kosong'}',
+        );
+        return m;
+      }
+      dlog('[youtube] ${client.name} POST 200 (${ms}ms), isi bukan JSON');
       return {};
-    } catch (_) {
+    } catch (e) {
+      dlog('[youtube] ${client.name} POST gagal (${e.runtimeType})');
       return {};
     }
   }
