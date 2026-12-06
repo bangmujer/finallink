@@ -71,7 +71,12 @@ class MegaFileInfo {
 /// Ask the file API for the temporary direct link + encrypted attributes,
 /// then decrypt the attributes to recover the real file name.
 Future<MegaFileInfo> megaFileInfo(MegaLink link) async {
-  final dio = Dio();
+  final dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 20),
+    ),
+  );
   final url = _scheme + _megaHost() + '/cs?id=0';
   final resp = await dio.post(
     url,
