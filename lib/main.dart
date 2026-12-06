@@ -11,6 +11,7 @@ import 'package:macos_ui/macos_ui.dart' as mac;
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'src/core/debug_log.dart';
 import 'src/core/download_engine.dart';
 import 'src/core/link_resolver.dart';
 import 'src/core/platform_detect.dart';
@@ -42,6 +43,7 @@ class _DownloadTaskHandler extends TaskHandler {
 }
 
 void main() {
+  dlog('[app] FinalLink v1.3.1 dimulai — log debug aktif');
   // Foreground service hanya ada di Android/iOS — di desktop (macOS /
   // Windows / Linux) unduhan jalan biasa tanpa service.
   if (Platform.isAndroid || Platform.isIOS) {
@@ -95,10 +97,17 @@ class _HomePageState extends State<HomePage> {
   DateTime? _dlStart;
   String _speed = '';
   int _lastFgPct = -1;
+  // Log debug: tiap baris baru memicu setState supaya tampilan log di
+  // tab Pengaturan ikut bergerak tanpa perlu pindah tab.
+  late final VoidCallback _logListener;
 
   @override
   void initState() {
     super.initState();
+    _logListener = () {
+      if (mounted) setState(() {});
+    };
+    addDebugLogListener(_logListener);
     _cupertinoTabs.addListener(() {
       if (_tab != _cupertinoTabs.index) {
         setState(() => _tab = _cupertinoTabs.index);
@@ -111,6 +120,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    removeDebugLogListener(_logListener);
     _cupertinoTabs.dispose();
     super.dispose();
   }
@@ -194,9 +204,19 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _resolve() async {
+    // Baris ini dicatat dulu, sebelum apa pun: kalau baris ini tidak
+    // muncul di Log debug, berarti ketukan tombol tidak sampai ke kode
+    // sama sekali (masalah UI), bukan masalah jaringan.
+    dlog('[tombol] Cari link final ditekan');
     final raw = _linkCtrl.text.trim();
-    if (raw.isEmpty) return;
-    final url = extractUrl(raw) ?? normalizeUrl(raw);
+    if (raw.isEmpty) {
+      dlog('[resolve] kolom link kosong — batal');
+      return;
+    }
+    final started = DateTime.now();
+    // _busy dinyalakan DULU supaya tombol langsung menunjukkan
+    // "Mencari…": dulu URL diurai sebelum setState, jadi kalau
+    // penguraian gagal, tombol diam total tanpa pesan apa pun.
     setState(() {
       _busy = true;
       _error = null;
@@ -205,6 +225,8 @@ class _HomePageState extends State<HomePage> {
       _downloading.clear();
     });
     try {
+      final url = extractUrl(raw) ?? normalizeUrl(raw);
+      dlog('[resolve] mulai: $url');
       // Global guard: no matter what stalls inside, the button must
       // always come back with a result or a readable error — never a
       // permanent "Mencari…".
@@ -219,12 +241,21 @@ class _HomePageState extends State<HomePage> {
           'merespons. Coba lagi.',
         ),
       );
+      final ms = DateTime.now().difference(started).inMilliseconds;
+      dlog(
+        '[resolve] selesai ${ms}ms: ${res.candidates.length} kandidat, '
+        'platform ${platformLabel(res.platform)}',
+      );
       if (!mounted) return;
       setState(() => _result = res);
     } on TimeoutException catch (e) {
+      dlog('[resolve] TIMEOUT 60 detik');
       if (!mounted) return;
       setState(() => _error = e.message ?? 'Waktu habis. Coba lagi.');
     } catch (e) {
+      // Log menyimpan tipe + pesan lengkap; yang ditampilkan ke layar
+      // tetap versi pendek tanpa awalan "Exception: ".
+      dlog('[resolve] ERROR (${e.runtimeType}): $e');
       if (!mounted) return;
       setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
     } finally {
@@ -387,7 +418,7 @@ class _HomePageState extends State<HomePage> {
               const Padding(
                 padding: EdgeInsets.all(12),
                 child: Text(
-                  'FinalLink v1.3.0 · macOS Tahoe',
+                  'FinalLink v1.3.1 · macOS Tahoe',
                   style: TextStyle(fontSize: 11, color: kMuted),
                 ),
               ),
@@ -455,7 +486,7 @@ class _HomePageState extends State<HomePage> {
               trailing: const Padding(
                 padding: EdgeInsets.only(bottom: 12),
                 child: Text(
-                  'v1.3.0',
+                  'v1.3.1',
                   style: TextStyle(fontSize: 11, color: kMuted),
                 ),
               ),
@@ -978,8 +1009,66 @@ class _HomePageState extends State<HomePage> {
           onPressed: _savePrefs,
         ),
         const SizedBox(height: 24),
+        const ASectionTitle('Log debug'),
+        const SizedBox(height: 8),
+        ACard(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const AMutedText(
+                  'Catatan langkah pencarian di HP ini — untuk mencari '
+                  'kenapa tombol tidak merespons. Log hanya tersimpan di '
+                  'RAM dan hilang saat app ditutup.',
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  height: 200,
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: kScreenBg,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: SingleChildScrollView(
+                    child: SelectableText(
+                      debugLogLines.isEmpty
+                          ? '(belum ada log — tekan Cari link final dulu, '
+                              'lalu buka halaman ini)'
+                          : debugLogLines.join('\n'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    AButton.text(
+                      label: 'Salin log',
+                      icon: Icons.copy,
+                      onPressed: () {
+                        Clipboard.setData(
+                          ClipboardData(text: debugLogLines.join('\n')),
+                        );
+                        showAppMessage(context, 'Log disalin');
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    AButton.text(
+                      label: 'Bersihkan',
+                      icon: Icons.delete,
+                      onPressed: clearDebugLog,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
         const Text(
-          'FinalLink v1.3.0 — Android · iOS · macOS · Windows · Linux.',
+          'FinalLink v1.3.1 — Android · iOS · macOS · Windows · Linux.',
         ),
       ],
     );
