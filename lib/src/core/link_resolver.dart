@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import '../platforms/cloud/cloud_clients.dart';
 import '../platforms/social/cobalt_client.dart';
 import '../platforms/mega/mega_client.dart';
+import 'debug_log.dart';
 import 'platform_detect.dart';
 import '../platforms/terabox/terabox_client.dart';
 import '../platforms/youtube/youtube_client.dart';
@@ -98,6 +99,7 @@ Future<ResolveResult> resolveLink(
 }) async {
   final original = normalizeUrl(raw);
   final detected = detectPlatform(Uri.parse(original));
+  dlog('[resolve] $original → platform ${platformLabel(detected)}');
   var finalUrl = original;
   var chain = <String>[original];
   // Short links and share links always resolve first: the final address
@@ -114,8 +116,10 @@ Future<ResolveResult> resolveLink(
       final r = await resolveShortLink(original);
       finalUrl = r.$1;
       chain = r.$2;
+      dlog('[resolve] shortlink ${chain.length} hop → $finalUrl');
     } catch (_) {
       // Keep the original link; the platform step may still work.
+      dlog('[resolve] shortlink gagal, pakai link asli');
     }
   }
   final platform = detectPlatform(Uri.parse(finalUrl));
@@ -123,7 +127,9 @@ Future<ResolveResult> resolveLink(
 
   switch (platform) {
     case DlPlatform.youtube:
+      dlog('[youtube] candidates($finalUrl)');
       final list = await YoutubeClient().candidates(finalUrl);
+      dlog('[youtube] ${list.length} kandidat');
       return ResolveResult(
         originalUrl: original,
         finalUrl: finalUrl,
@@ -210,6 +216,7 @@ Future<ResolveResult> resolveLink(
     case DlPlatform.threads:
     case DlPlatform.x:
     case DlPlatform.tiktok:
+      dlog('[cobalt] $cobaltInstance → $finalUrl');
       final results = await CobaltClient(
         cobaltInstance,
       ).resolve(finalUrl);
