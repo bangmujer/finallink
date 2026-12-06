@@ -2,6 +2,17 @@
 
 All notable changes to FinalLink. Versions 1.0.0 and 1.1.0 were built and verified locally during development; the first release published on GitHub is **1.2.0**.
 
+## 1.2.1 — 2026-12-06
+
+Search could silently do nothing: the resolve path had no timeouts anywhere, so a stalled request left the button stuck on "Mencari…" forever — no result, no error. This release also fixes the dead default Cobalt instance.
+
+### Fixed
+
+- **Search never hangs silently anymore.** Timeouts on every network step (short-link resolver 10–15 s per hop, YouTube 30 s, Cobalt 12/20 s per instance, MEGA / MediaFire / PixelDrain / GoFile 15/20 s, Terabox 15/30 s, Google Drive 10/15 s) plus a global 60-second guard in the search button: it always comes back with either results or a readable Indonesian error message.
+- **Cobalt default instance replaced.** The official `api.cobalt.tools` now requires a JWT (`error.api.auth.jwt.missing`), so Facebook / Instagram / Threads / X / TikTok all failed. Default is now `rue-cobalt.xenon.zone` (verified answering in Dec 2026), and the client tries a fallback list of community instances in order when the configured one fails — the instance is still configurable in Settings.
+- **YouTube errors in plain words.** A `VideoUnavailableException` from `youtube_explode_dart` now shows as "Video YouTube tidak bisa dibuka…" instead of the raw library text.
+- **youtube_explode_dart reverted 3.1.0 → 2.5.3.** Version 3.1.0 failed every sandbox test (4/4) while 2.5.3 resolved the same video at least once; the 3.x Deno-based signature solver has no runtime on iOS/Android. YouTube itself bot-gates datacenter IPs ("Sign in to confirm you're not a bot"), so sandbox verification of YouTube stays limited — the real test is on a phone.
+
 ## 1.2.0 — 2026-12-05
 
 First published GitHub release (CI run #95). Install files: `FinalLink.apk`, `FinalLink.ipa`, `FinalLink-macos.dmg`, `FinalLink-Windows-Setup.exe`, `FinalLink-linux.deb`, in both the `v1.2.0` and `latest` releases.

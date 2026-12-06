@@ -29,7 +29,7 @@ Direct file links (mp4, mp3, pdf, zip, apk, …) download with progress, no reso
 
 ### Facebook, Instagram, Threads, X, TikTok (`lib/src/platforms/social/`, Cobalt API)
 
-- Resolved through the [Cobalt API](https://cobalt.tools). The Cobalt instance is configurable in Settings (default `api.cobalt.tools`, stored on-device). What each platform returns depends on Cobalt and on the source platform.
+- Resolved through the [Cobalt API](https://cobalt.tools). The Cobalt instance is configurable in Settings (default `rue-cobalt.xenon.zone`, stored on-device). If the configured instance fails, the client tries a fallback list of community instances in order. What each platform returns depends on Cobalt and on the source platform.
 
 ### Cloud drives (`lib/src/platforms/cloud/`)
 
@@ -50,7 +50,7 @@ Direct file links (mp4, mp3, pdf, zip, apk, …) download with progress, no reso
 ## Settings
 
 - Terabox `ndus` cookie field.
-- Cobalt instance address (default `api.cobalt.tools`).
+- Cobalt instance address (default `rue-cobalt.xenon.zone`).
 - Download connections: 8 / 16 / 32 / 48 / 60 (default 32).
 
 ## Platform UI

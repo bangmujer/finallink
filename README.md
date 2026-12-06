@@ -28,7 +28,7 @@ The rolling build is always at [github.com/bangmujer/finallink/releases/latest](
 - **Terabox** — share file list + direct download links. Needs your own login cookie (`ndus`), entered once in Settings.
 - **MEGA** — public file links; the real filename is decrypted and the file itself is decrypted (AES-128-CTR) after download.
 - **YouTube** — video+audio (muxed, best quality first) or audio-only.
-- **Social** — Facebook, Instagram, Threads, X, TikTok via the [Cobalt API](https://cobalt.tools). The Cobalt instance is configurable in Settings (default `api.cobalt.tools`).
+- **Social** — Facebook, Instagram, Threads, X, TikTok via the [Cobalt API](https://cobalt.tools). The Cobalt instance is configurable in Settings (default `rue-cobalt.xenon.zone`; the client tries a fallback list of community instances when the configured one fails).
 - **Cloud drives** — Dropbox share links become direct links; Google Drive handles large-file confirm tokens; MediaFire, PixelDrain, and GoFile resolve to direct links.
 - **Fast downloads** — a 1-byte Range probe, then the file is split into segments downloaded in parallel (8/16/32/48/60 connections, default 32, changeable in Settings). Falls back to a single connection when the server does not support Range. MEGA always downloads on one connection: the cipher state depends on the byte offset.
 - **Keeps going in the background** — on Android and iOS downloads run in a foreground service with a progress notification. On desktop they run in the app.
