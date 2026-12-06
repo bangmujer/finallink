@@ -52,11 +52,10 @@ Direct file links (mp4, mp3, pdf, zip, apk, …) download with progress, no reso
 - Terabox `ndus` cookie field (with a show/hide eye toggle).
 - Cobalt instance address (default `rue-cobalt.xenon.zone`).
 - Download connections: 8 / 16 / 32 / 48 / 60 (default 32).
-- **Debug log (v1.3.1).** Settings → Log debug: step-by-step record of every search (button tap, parsed URL, detected platform, each YouTube request with HTTP status + duration, candidate count, full error with type). In-memory only, cleared when the app closes; Copy log + Clear buttons.
 
 ## Platform UI
 
-Two design directions (v1.3.0, picked by Ruslim from 10 mockups): **Liquid Glass on phones, macOS Tahoe on desktop** — light themes everywhere (dark v1.2.x is gone), one system-blue accent, flat white cards with hairlines, no decorative gradients. Shared logic, native shell per platform (`lib/src/ui/` — `platform_style.dart` picks the style from the OS, `adaptive.dart` provides the `A*` widgets: `AdaptiveApp`, `AButton`, `ATextField`, `ACard`, `AListTile`, `ASegmented`, `AChip`, `ASectionTitle`, `AScreenTitle`, `AKbd`, `showAppMessage`).
+Two design directions (v1.3.0, picked by Bodhi from 10 mockups): **Liquid Glass on phones, macOS Tahoe on desktop** — light themes everywhere (dark v1.2.x is gone), one system-blue accent, flat white cards with hairlines, no decorative gradients. Shared logic, native shell per platform (`lib/src/ui/` — `platform_style.dart` picks the style from the OS, `adaptive.dart` provides the `A*` widgets: `AdaptiveApp`, `AButton`, `ATextField`, `ACard`, `AListTile`, `ASegmented`, `AChip`, `ASectionTitle`, `AScreenTitle`, `AKbd`, `showAppMessage`).
 
 | Platform | Style | Shell |
 |---|---|---|

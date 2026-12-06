@@ -1,6 +1,6 @@
 # Limitations
 
-Honest limits of FinalLink 1.2.0. Nothing here is a bug report — these are boundaries of the services, the platforms, or the approach.
+Honest limits of FinalLink 1.3.0. Nothing here is a bug report — these are boundaries of the services, the platforms, or the approach.
 
 ## Accounts and logins
 
@@ -21,8 +21,8 @@ Honest limits of FinalLink 1.2.0. Nothing here is a bug report — these are bou
 ## Resolving
 
 - **Some shorteners cannot be resolved.** Short links that hide behind JavaScript challenges, CAPTCHAs, or human verification cannot be followed by plain HTTP hops. The resolver follows up to 12 redirect hops; anything beyond that, or anything that needs a browser, stops with an error.
-- **Social links depend on Cobalt.** Facebook, Instagram, Threads, X, and TikTok are resolved through the Cobalt instance you configured (default `api.cobalt.tools`). If Cobalt or the source platform changes its responses, those links can fail until Cobalt catches up. A self-hosted Cobalt instance can be entered in Settings.
-- **YouTube formats depend on `youtube_explode_dart`.** Available qualities are whatever YouTube serves to that library. DRM-protected content is not supported anywhere in the app.
+- **Social links depend on Cobalt.** Facebook, Instagram, Threads, X, and TikTok are resolved through the Cobalt instance you configured (default `rue-cobalt.xenon.zone`). If Cobalt or the source platform changes its responses, those links can fail until Cobalt catches up. A self-hosted Cobalt instance can be entered in Settings.
+- **YouTube formats depend on YouTube's InnerTube responses.** Available qualities are whatever YouTube serves to the VISIONOS, ANDROID, and IOS clients used by the extractor. DRM-protected content is not supported anywhere in the app.
 - **Cloud links depend on the host.** Google Drive large-file confirm tokens, MediaFire page layouts, and GoFile/PixelDrain APIs can change without notice; a host change can break that resolver until it is updated.
 
 ## Platforms
