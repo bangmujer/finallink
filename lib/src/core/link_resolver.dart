@@ -84,8 +84,12 @@ Future<(String, List<String>)> resolveShortLink(String url) async {
       current = next;
       chain.add(current);
       final code = resp.statusCode;
+      dlog('[shortlink] hop ${chain.length - 1}: $code → $current');
       if (code < 300 || code >= 400) break;
     }
+  } catch (e) {
+    dlog('[shortlink] gagal: ${netErr(e)}');
+    rethrow;
   } finally {
     client.close(force: true);
   }
@@ -152,7 +156,9 @@ Future<ResolveResult> resolveLink(
       if (link == null) {
         throw Exception('Link MEGA tidak dikenali (id / kunci hilang).');
       }
+      dlog('[mega] info(${link.nodeId})');
       final info = await megaFileInfo(link);
+      dlog('[mega] ${info.name} (${info.size} byte)');
       return ResolveResult(
         originalUrl: original,
         finalUrl: finalUrl,
@@ -187,7 +193,9 @@ Future<ResolveResult> resolveLink(
         );
       }
       final tb = TeraboxClient(teraboxNdus);
+      dlog('[terabox] listFiles($uri)');
       final files = await tb.listFiles(uri);
+      dlog('[terabox] ${files.length} item di share');
       final cands = <Candidate>[];
       for (final f in files.where((f) => !f.isDir)) {
         final dl = await tb.directLink(uri, f);
@@ -258,6 +266,7 @@ Future<ResolveResult> resolveLink(
         ],
       );
     case DlPlatform.googledrive:
+      dlog('[drive] direct($uri)');
       final direct = await googleDriveDirect(uri);
       return ResolveResult(
         originalUrl: original,
@@ -277,6 +286,7 @@ Future<ResolveResult> resolveLink(
             'file besar kadang minta konfirmasi dulu.',
       );
     case DlPlatform.mediafire:
+      dlog('[mediafire] direct($uri)');
       final direct = await mediafireDirect(uri);
       final name = uri.pathSegments.isEmpty
           ? 'file'
@@ -296,6 +306,7 @@ Future<ResolveResult> resolveLink(
         ],
       );
     case DlPlatform.pixeldrain:
+      dlog('[pixeldrain] info($uri)');
       final info = await pixeldrainInfo(uri);
       return ResolveResult(
         originalUrl: original,
@@ -315,6 +326,7 @@ Future<ResolveResult> resolveLink(
         ],
       );
     case DlPlatform.gofile:
+      dlog('[gofile] files($uri)');
       final files = await gofileFiles(uri);
       return ResolveResult(
         originalUrl: original,
@@ -373,6 +385,7 @@ Future<ResolveResult> resolveLink(
             head.headers.value('content-type')?.toLowerCase() ?? '';
         final len =
             int.tryParse(head.headers.value('content-length') ?? '') ?? 0;
+        dlog('[shortlink] HEAD ${head.statusCode} ${type.isEmpty ? '(tanpa tipe)' : type}');
         if (!type.contains('text/html') && type.isNotEmpty) {
           final name = uri.pathSegments.isEmpty
               ? 'file'

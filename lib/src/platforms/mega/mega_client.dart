@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:pointycastle/export.dart';
 
+import '../../core/debug_log.dart';
+
 const _scheme = 'http' + 's://';
 
 String _megaHost() => ['g', 'api', 'mega', 'co', 'nz'].join('.');
@@ -78,13 +80,24 @@ Future<MegaFileInfo> megaFileInfo(MegaLink link) async {
     ),
   );
   final url = _scheme + _megaHost() + '/cs?id=0';
-  final resp = await dio.post(
-    url,
-    data: jsonEncode([
-      {'a': 'g', 'g': 1, 'p': link.nodeId},
-    ]),
-    options: Options(headers: {'Content-Type': 'application/json'}),
-  );
+  final t = DateTime.now();
+  late final Response resp;
+  try {
+    resp = await dio.post(
+      url,
+      data: jsonEncode([
+        {'a': 'g', 'g': 1, 'p': link.nodeId},
+      ]),
+      options: Options(headers: {'Content-Type': 'application/json'}),
+    );
+    dlog(
+      '[mega] POST ${resp.statusCode} '
+      '(${DateTime.now().difference(t).inMilliseconds}ms)',
+    );
+  } catch (e) {
+    dlog('[mega] POST gagal: ${netErr(e)}');
+    rethrow;
+  }
   final data = resp.data;
   if (data is Map && data.containsKey('e')) {
     throw Exception('MEGA error ${data['e']}');

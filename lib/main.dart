@@ -43,7 +43,7 @@ class _DownloadTaskHandler extends TaskHandler {
 }
 
 void main() {
-  dlog('[app] FinalLink v1.3.1 dimulai — log debug aktif');
+  dlog('[app] FinalLink v1.3.2 dimulai — log debug aktif');
   // Foreground service hanya ada di Android/iOS — di desktop (macOS /
   // Windows / Linux) unduhan jalan biasa tanpa service.
   if (Platform.isAndroid || Platform.isIOS) {
@@ -259,8 +259,49 @@ class _HomePageState extends State<HomePage> {
       if (!mounted) return;
       setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        // Tutup keyboard supaya hasil / pesan error langsung terlihat:
+        // di v1.3.0 error-nya ada tapi ketutup keyboard, makanya
+        // kelihatan seperti tombol tidak merespons.
+        FocusScope.of(context).unfocus();
+      }
     }
+  }
+
+  /// Tes koneksi: tiga probe cepat untuk membedakan "app ini tidak
+  /// punya internet sama sekali" dari "cuma host tertentu yang diblokir".
+  /// - generate_204 (Google): kalau ini gagal, app tidak bisa keluar
+  ///   internet sama sekali (cek data seluler per-app / WiFi).
+  /// - youtube.com: kalau Google lolos tapi ini gagal, YouTube yang
+  ///   diblokir di jaringan HP.
+  /// - instance Cobalt: pembanding untuk jalur sosial.
+  Future<void> _testConnection() async {
+    dlog('[tes-koneksi] mulai');
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 10),
+        validateStatus: (_) => true,
+      ),
+    );
+    for (final u in [
+      'https://connectivitycheck.gstatic.com/generate_204',
+      'https://www.youtube.com/',
+      'https://rue-cobalt.xenon.zone/',
+    ]) {
+      final t = DateTime.now();
+      try {
+        final r = await dio.get(u);
+        dlog(
+          '[tes-koneksi] $u → HTTP ${r.statusCode} '
+          '(${DateTime.now().difference(t).inMilliseconds}ms)',
+        );
+      } catch (e) {
+        dlog('[tes-koneksi] $u → GAGAL: ${netErr(e)}');
+      }
+    }
+    dlog('[tes-koneksi] selesai');
   }
 
   Future<void> _download(int index, Candidate c) async {
@@ -418,7 +459,7 @@ class _HomePageState extends State<HomePage> {
               const Padding(
                 padding: EdgeInsets.all(12),
                 child: Text(
-                  'FinalLink v1.3.1 · macOS Tahoe',
+                  'FinalLink v1.3.2 · macOS Tahoe',
                   style: TextStyle(fontSize: 11, color: kMuted),
                 ),
               ),
@@ -486,7 +527,7 @@ class _HomePageState extends State<HomePage> {
               trailing: const Padding(
                 padding: EdgeInsets.only(bottom: 12),
                 child: Text(
-                  'v1.3.1',
+                  'v1.3.2',
                   style: TextStyle(fontSize: 11, color: kMuted),
                 ),
               ),
@@ -1019,8 +1060,9 @@ class _HomePageState extends State<HomePage> {
               children: [
                 const AMutedText(
                   'Catatan langkah pencarian di HP ini — untuk mencari '
-                  'kenapa tombol tidak merespons. Log hanya tersimpan di '
-                  'RAM dan hilang saat app ditutup.',
+                  'kenapa tombol tidak merespons. "Tes koneksi" memeriksa '
+                  'apakah app ini bisa keluar internet sama sekali. Log '
+                  'hanya tersimpan di RAM dan hilang saat app ditutup.',
                 ),
                 const SizedBox(height: 8),
                 Container(
@@ -1042,8 +1084,15 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
+                    AButton.text(
+                      label: 'Tes koneksi',
+                      icon: Icons.wifi,
+                      onPressed: _testConnection,
+                    ),
                     AButton.text(
                       label: 'Salin log',
                       icon: Icons.copy,
@@ -1054,7 +1103,6 @@ class _HomePageState extends State<HomePage> {
                         showAppMessage(context, 'Log disalin');
                       },
                     ),
-                    const SizedBox(width: 8),
                     AButton.text(
                       label: 'Bersihkan',
                       icon: Icons.delete,
@@ -1068,7 +1116,7 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 24),
         const Text(
-          'FinalLink v1.3.1 — Android · iOS · macOS · Windows · Linux.',
+          'FinalLink v1.3.2 — Android · iOS · macOS · Windows · Linux.',
         ),
       ],
     );

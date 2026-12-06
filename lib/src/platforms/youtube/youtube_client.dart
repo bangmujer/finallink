@@ -315,7 +315,7 @@ class YoutubeClient {
       dlog('[youtube] ${client.name} POST 200 (${ms}ms), isi bukan JSON');
       return {};
     } catch (e) {
-      dlog('[youtube] ${client.name} POST gagal (${e.runtimeType})');
+      dlog('[youtube] ${client.name} POST gagal: ${netErr(e)}');
       return {};
     }
   }
@@ -337,7 +337,10 @@ class YoutubeClient {
       final m = RegExp('"visitorData":"([^"]+)"').firstMatch(body);
       final v = m?.group(1);
       return (v == null || v.isEmpty) ? null : v;
-    } catch (_) {
+    } catch (e) {
+      // Dulu gagalnya diam-diam (return null tanpa jejak); sekarang
+      // dicatat supaya ketahuan kalau watch page pun tidak terjangkau.
+      dlog('[youtube] visitorData gagal: ${netErr(e)}');
       return null;
     }
   }
