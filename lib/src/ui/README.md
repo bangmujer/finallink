@@ -1,10 +1,10 @@
 # UI per platform — `lib/src/ui/`
 
 Tiap platform tampil beda, sesuai bahasa desainnya sendiri (permintaan
-Ruslim 2026-12-05). Logika (resolve link, unduh, riwayat, pengaturan)
+Bodhi 2026-12-05). Logika (resolve link, unduh, riwayat, pengaturan)
 tetap satu di `lib/main.dart`; yang berganti hanya cangkang + widget.
 
-Dua arah desain (v1.3.0, dipilih Ruslim dari 10 mockup): **Liquid Glass
+Dua arah desain (v1.3.0, dipilih Bodhi dari 10 mockup): **Liquid Glass
 buat HP, macOS Tahoe buat desktop** — keduanya rasa "programmer yang
 paham desain": latar terang datar, satu aksen biru sistem (#007AFF),
 kartu putih + hairline, tanpa gradien dekoratif, info padat dan jujur,
