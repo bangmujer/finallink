@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -13,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'src/core/download_engine.dart';
 import 'src/core/link_resolver.dart';
 import 'src/core/platform_detect.dart';
+import 'src/platforms/social/cobalt_client.dart';
 import 'src/ui/adaptive.dart';
 import 'src/ui/platform_style.dart';
 
@@ -82,7 +84,7 @@ class _HomePageState extends State<HomePage> {
 
   List<HistoryItem> _history = [];
   String _teraboxNdus = '';
-  String _cobaltInstance = 'api.cobalt.tools';
+  String _cobaltInstance = defaultCobaltInstance;
   int _connections = 32;
   final _ndusCtrl = TextEditingController();
   final _cobaltCtrl = TextEditingController();
@@ -161,7 +163,7 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _teraboxNdus = prefs.getString('terabox_ndus') ?? '';
       _cobaltInstance =
-          prefs.getString('cobalt_instance') ?? 'api.cobalt.tools';
+          prefs.getString('cobalt_instance') ?? defaultCobaltInstance;
       _connections = prefs.getInt('connections') ?? 32;
       _ndusCtrl.text = _teraboxNdus;
       _cobaltCtrl.text = _cobaltInstance;
@@ -196,13 +198,25 @@ class _HomePageState extends State<HomePage> {
       _downloading.clear();
     });
     try {
+      // Global guard: no matter what stalls inside, the button must
+      // always come back with a result or a readable error — never a
+      // permanent "Mencari…".
       final res = await resolveLink(
         url,
         teraboxNdus: _teraboxNdus.isEmpty ? null : _teraboxNdus,
         cobaltInstance: _cobaltInstance,
+      ).timeout(
+        const Duration(seconds: 60),
+        onTimeout: () => throw TimeoutException(
+          'Waktu habis (60 detik) — koneksi lambat atau server tidak '
+          'merespons. Coba lagi.',
+        ),
       );
       if (!mounted) return;
       setState(() => _result = res);
+    } on TimeoutException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message ?? 'Waktu habis. Coba lagi.');
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
@@ -277,7 +291,7 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _teraboxNdus = _ndusCtrl.text.trim();
       _cobaltInstance = _cobaltCtrl.text.trim().isEmpty
-          ? 'api.cobalt.tools'
+          ? defaultCobaltInstance
           : _cobaltCtrl.text.trim();
     });
     if (!mounted) return;
@@ -688,7 +702,7 @@ class _HomePageState extends State<HomePage> {
         const SizedBox(height: 8),
         ATextField(
           controller: _cobaltCtrl,
-          hint: 'api.cobalt.tools',
+          hint: defaultCobaltInstance,
         ),
         const SizedBox(height: 16),
         AButton.primary(
